@@ -124,7 +124,7 @@ class Match {
 
   static List<String> _draw(Settings settings, Random? random) {
     if (!settings.canStart) {
-      throw StateError('N?o h? cartas suficientes para a partida.');
+      throw StateError('Não há cartas suficientes para a partida.');
     }
     final pool = settings.pool..shuffle(random);
     return List.unmodifiable(pool.take(settings.needed).map((card) => card.id));

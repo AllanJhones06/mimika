@@ -130,6 +130,42 @@ void main() {
   });
 
   testWidgets(
+    'mostra empate, reinicia com os ajustes e pede confirmação para abandonar',
+    (tester) async {
+      const settings = Settings(rounds: 3, seconds: 90);
+      final match = Match.start(settings);
+      for (var turn = 0; turn < 6; turn++) {
+        match.reveal(turn);
+        match.startTimer(turn, 0);
+        match.resolve(turn, turn < 2);
+        match.advance(turn);
+      }
+      await tester.pumpWidget(
+        MimikaApp(
+          saved: jsonEncode({
+            'settings': settings.toJson(),
+            'match': match.toJson(),
+          }),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('EMPATE!'), findsOneWidget);
+      expect(find.text('Time A · Time B'), findsOneWidget);
+
+      await tap(tester, 'NOVA PARTIDA');
+      expect(find.text('RODADA 1 / 3'), findsOneWidget);
+      expect(find.text('01:30'), findsOneWidget);
+      expect(find.text('REVELAR CARTA').last, findsOneWidget);
+
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Abandonar partida?'), findsOneWidget);
+      await tap(tester, 'Abandonar');
+      expect(find.text('JOGAR').last, findsOneWidget);
+    },
+  );
+
+  testWidgets(
     'oferece adicionar categorias ou reduzir rodadas se o baralho não basta',
     (tester) async {
       const config = Settings(rounds: 100);
