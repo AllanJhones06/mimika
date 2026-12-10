@@ -373,6 +373,8 @@ class CardRays extends CustomPainter {
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
+    canvas.save();
+    canvas.clipRect(rect);
     canvas.drawRect(
       rect,
       Paint()
@@ -398,6 +400,7 @@ class CardRays extends CustomPainter {
         ..close();
       canvas.drawPath(path, paint);
     }
+    canvas.restore();
   }
 
   @override
