@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+// ignore: deprecated_member_use
+import 'package:flutter/material.dart' show TextFormField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimika/game.dart';
@@ -21,6 +23,7 @@ void main() {
   Future<void> tap(WidgetTester tester, String label) async {
     final target = find.text(label).last;
     await tester.ensureVisible(target);
+    await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
@@ -44,6 +47,38 @@ void main() {
     await tap(tester, 'SALVAR');
     expect(find.text('90s'), findsOneWidget);
     expect(calls.where((call) => call.method == 'save'), hasLength(3));
+  });
+
+  testWidgets('salva valores personalizados para o tempo e as rodadas', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 820);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MimikaApp());
+    await tester.pumpAndSettle();
+    await tap(tester, 'AJUSTES');
+
+    await tester.tap(find.text('Personalizar').first);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).first, '8');
+
+    final customRounds = find.text('Personalizar').last;
+    await tester.ensureVisible(customRounds);
+    await tester.tap(customRounds);
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextFormField).last, '7');
+    await tap(tester, 'SALVAR');
+
+    expect(find.text('8s'), findsOneWidget);
+    expect(find.text('7'), findsOneWidget);
+    final saved = jsonDecode(
+      calls.lastWhere((call) => call.method == 'save').arguments as String,
+    );
+    final settings = Settings.fromJson(saved['settings']);
+    expect(settings.seconds, 8);
+    expect(settings.rounds, 7);
   });
 
   testWidgets('joga, confirma o resultado e oculta a próxima carta', (
