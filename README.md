@@ -4,7 +4,7 @@ Jogo presencial de mímica para Android, em português brasileiro. A equipe da v
 
 ## Instalação
 
-Baixe `MIMIKA-v1.0.1.apk` nos [lançamentos do repositório](https://github.com/AllanJhones06/mimika/releases). Abra o APK no Android e confirme a instalação. Se o sistema solicitar, autorize a instalação para o app que abriu o arquivo. Também é possível instalar por USB com `adb install -r MIMIKA-v1.0.1.apk`.
+O APK assinado para instalação local fica em `build/distribuicao/MIMIKA-v1.0.1.apk`. Consulte também os [lançamentos do repositório](https://github.com/AllanJhones06/mimika/releases). Abra o APK no Android e confirme a instalação. Se o sistema solicitar, autorize a instalação para o app que abriu o arquivo. Também é possível instalar por USB com `adb install -r MIMIKA-v1.0.1.apk`.
 
 O APK disponibilizado no lançamento é uma compilação release assinada com a chave local do MIMIKA. Para instalar futuras versões sobre esta e preservar os dados do jogo, assine os lançamentos com a mesma chave.
 
