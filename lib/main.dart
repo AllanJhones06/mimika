@@ -638,7 +638,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
     return Row(
       children: [
         SizedBox(
-          width: 112,
+          width: 112 + (minutes.length - 2) * 12.0,
           child: GameBadge(
             '$minutes:$seconds',
             color: paper,
