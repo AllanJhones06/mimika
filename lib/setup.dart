@@ -2,19 +2,23 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'audio.dart';
 import 'catalog.dart';
 import 'game.dart';
 import 'skin.dart';
 
 enum SetupPage { teams, categories, settings }
 
+enum SetupSection { time, rounds }
+
 const categoryArt = ['cinema_01', 'animals_01', 'jobs_01', 'actions_01'];
 const categoryColors = [pink, green, yellow, blue];
 
 class SetupScreen extends StatefulWidget {
-  const SetupScreen(this.page, this.settings, {super.key});
+  const SetupScreen(this.page, this.settings, {this.section, super.key});
   final SetupPage page;
   final Settings settings;
+  final SetupSection? section;
 
   @override
   State<SetupScreen> createState() => _SetupScreenState();
@@ -22,6 +26,8 @@ class SetupScreen extends StatefulWidget {
 
 class _SetupScreenState extends State<SetupScreen> {
   final form = GlobalKey<FormState>();
+  final timePanel = GlobalKey();
+  final roundsPanel = GlobalKey();
   late Settings draft = widget.settings;
   late final names = draft.teams
       .map((team) => TextEditingController(text: team.name))
@@ -32,6 +38,33 @@ class _SetupScreenState extends State<SetupScreen> {
   late final rounds = TextEditingController(text: draft.rounds.toString());
   late bool customSeconds = ![30, 60, 90, 120].contains(draft.seconds);
   late bool customRounds = ![3, 5, 10, 20].contains(draft.rounds);
+
+  @override
+  void initState() {
+    super.initState();
+    final target = switch (widget.section) {
+      SetupSection.time => timePanel,
+      SetupSection.rounds => roundsPanel,
+      null => null,
+    };
+    if (target != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final panel = target.currentContext;
+        if (panel != null) {
+          Scrollable.ensureVisible(panel, alignment: .06);
+        }
+      });
+    }
+  }
+
+  void playTap() {
+    if (draft.buttonSound) playSound(SoundCue.tap);
+  }
+
+  void setOption(Settings next) {
+    setState(() => draft = next);
+    playTap();
+  }
 
   @override
   void dispose() {
@@ -68,42 +101,45 @@ class _SetupScreenState extends State<SetupScreen> {
     };
     return Scaffold(
       backgroundColor: cream,
-      body: CustomPaint(
-        painter: const DoodlePaper(),
-        child: SafeArea(
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Form(
-                key: form,
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
-                  children: [
-                    Row(
-                      children: [
-                        RoundControl(
-                          Icons.chevron_left_rounded,
-                          'Voltar',
-                          () => Navigator.pop(context),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(child: Text(title, style: lettering(30))),
-                      ],
-                    ),
-                    const SizedBox(height: 18),
-                    ...switch (widget.page) {
-                      SetupPage.teams => teamFields(),
-                      SetupPage.categories => categoryFields(),
-                      SetupPage.settings => settingFields(),
-                    },
-                    const SizedBox(height: 19),
-                    GameButton(
-                      'SALVAR',
-                      green,
-                      save,
-                      icon: Icons.check_rounded,
-                    ),
-                  ],
+      body: ButtonSound(
+        enabled: draft.buttonSound,
+        child: CustomPaint(
+          painter: const DoodlePaper(),
+          child: SafeArea(
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Form(
+                  key: form,
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+                    children: [
+                      Row(
+                        children: [
+                          RoundControl(
+                            Icons.chevron_left_rounded,
+                            'Voltar',
+                            () => Navigator.pop(context),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(child: Text(title, style: lettering(30))),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      ...switch (widget.page) {
+                        SetupPage.teams => teamFields(),
+                        SetupPage.categories => categoryFields(),
+                        SetupPage.settings => settingFields(),
+                      },
+                      const SizedBox(height: 19),
+                      GameButton(
+                        'SALVAR',
+                        green,
+                        save,
+                        icon: Icons.check_rounded,
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -130,7 +166,10 @@ class _SetupScreenState extends State<SetupScreen> {
               Tooltip(
                 message: 'Alterar cor da equipe ${index + 1}',
                 child: IconButton(
-                  onPressed: () => chooseColor(index),
+                  onPressed: () {
+                    playTap();
+                    chooseColor(index);
+                  },
                   icon: Container(
                     width: 25,
                     height: 25,
@@ -160,10 +199,13 @@ class _SetupScreenState extends State<SetupScreen> {
                 tooltip: 'Remover equipe ${index + 1}',
                 onPressed: names.length <= 2
                     ? null
-                    : () => setState(() {
-                        removed.add(names.removeAt(index));
-                        colors.removeAt(index);
-                      }),
+                    : () {
+                        playTap();
+                        setState(() {
+                          removed.add(names.removeAt(index));
+                          colors.removeAt(index);
+                        });
+                      },
                 icon: const Icon(Icons.delete_outline_rounded),
               ),
             ],
@@ -217,7 +259,10 @@ class _SetupScreenState extends State<SetupScreen> {
                   foregroundColor: ink,
                   side: const BorderSide(color: ink, width: 2),
                 ),
-                onPressed: () => Navigator.pop(context, index),
+                onPressed: () {
+                  playTap();
+                  Navigator.pop(context, index);
+                },
                 icon: Icon(
                   colors[team] == index ? Icons.check_rounded : Icons.circle,
                   size: 19,
@@ -263,6 +308,7 @@ class _SetupScreenState extends State<SetupScreen> {
             subtitle: Text('${category.cards.length} cartas'),
             value: draft.categories.contains(category),
             onChanged: (checked) {
+              playTap();
               final selected = {...draft.categories};
               if (checked == true) {
                 selected.add(category);
@@ -285,6 +331,7 @@ class _SetupScreenState extends State<SetupScreen> {
 
   List<Widget> settingFields() => [
     PaperPanel(
+      key: timePanel,
       child: numberField(
         'Tempo por turno',
         'segundos',
@@ -296,6 +343,7 @@ class _SetupScreenState extends State<SetupScreen> {
     ),
     const SizedBox(height: 12),
     PaperPanel(
+      key: roundsPanel,
       color: lavender,
       child: numberField(
         'Rodadas',
@@ -312,23 +360,31 @@ class _SetupScreenState extends State<SetupScreen> {
       child: Column(
         children: [
           SwitchListTile(
-            title: const Text('Som'),
-            subtitle: const Text('Aviso ao terminar o tempo'),
+            title: const Text('Som do cronômetro'),
+            subtitle: const Text('Apito de início, bipes e aviso de fim'),
             value: draft.sound,
-            onChanged: (value) =>
-                setState(() => draft = draft.copyWith(sound: value)),
+            onChanged: (value) => setOption(draft.copyWith(sound: value)),
+          ),
+          SwitchListTile(
+            title: const Text('Som dos botões'),
+            value: draft.buttonSound,
+            onChanged: (value) => setOption(draft.copyWith(buttonSound: value)),
           ),
           SwitchListTile(
             title: const Text('Vibração'),
             value: draft.vibration,
-            onChanged: (value) =>
-                setState(() => draft = draft.copyWith(vibration: value)),
+            onChanged: (value) => setOption(draft.copyWith(vibration: value)),
           ),
           SwitchListTile(
             title: const Text('Cartas com imagem'),
             value: draft.images,
+            onChanged: (value) => setOption(draft.copyWith(images: value)),
+          ),
+          SwitchListTile(
+            title: const Text('Placar durante a partida'),
+            value: draft.inlineScores,
             onChanged: (value) =>
-                setState(() => draft = draft.copyWith(images: value)),
+                setOption(draft.copyWith(inlineScores: value)),
           ),
         ],
       ),
@@ -356,6 +412,7 @@ class _SetupScreenState extends State<SetupScreen> {
               label: Text(unit == 'segundos' ? '${value}s' : '$value'),
               selected: !custom && controller.text == '$value',
               onSelected: (_) {
+                playTap();
                 controller.text = '$value';
                 setCustom(false);
               },
@@ -363,7 +420,10 @@ class _SetupScreenState extends State<SetupScreen> {
           ChoiceChip(
             label: const Text('Personalizar'),
             selected: custom,
-            onSelected: (_) => setCustom(true),
+            onSelected: (_) {
+              playTap();
+              setCustom(true);
+            },
           ),
         ],
       ),

@@ -28,6 +28,8 @@ class Settings {
     this.rounds = 5,
     this.seconds = 60,
     this.sound = true,
+    this.buttonSound = true,
+    this.inlineScores = true,
     this.vibration = true,
     this.images = true,
   });
@@ -35,7 +37,7 @@ class Settings {
   final List<Team> teams;
   final Set<Category> categories;
   final int rounds, seconds;
-  final bool sound, vibration, images;
+  final bool sound, buttonSound, inlineScores, vibration, images;
 
   int get needed => teams.length * rounds;
   List<GameCard> get pool =>
@@ -49,6 +51,8 @@ class Settings {
     int? rounds,
     int? seconds,
     bool? sound,
+    bool? buttonSound,
+    bool? inlineScores,
     bool? vibration,
     bool? images,
   }) => Settings(
@@ -57,6 +61,8 @@ class Settings {
     rounds: rounds ?? this.rounds,
     seconds: seconds ?? this.seconds,
     sound: sound ?? this.sound,
+    buttonSound: buttonSound ?? this.buttonSound,
+    inlineScores: inlineScores ?? this.inlineScores,
     vibration: vibration ?? this.vibration,
     images: images ?? this.images,
   );
@@ -71,6 +77,8 @@ class Settings {
       rounds = json['rounds'] as int,
       seconds = json['seconds'] as int,
       sound = json['sound'] as bool,
+      buttonSound = json['buttonSound'] as bool? ?? true,
+      inlineScores = json['inlineScores'] as bool? ?? true,
       vibration = json['vibration'] as bool,
       images = json['images'] as bool;
 
@@ -80,6 +88,8 @@ class Settings {
     'rounds': rounds,
     'seconds': seconds,
     'sound': sound,
+    'buttonSound': buttonSound,
+    'inlineScores': inlineScores,
     'vibration': vibration,
     'images': images,
   };

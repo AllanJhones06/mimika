@@ -3,6 +3,8 @@ import 'dart:math' as math;
 // ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
+import 'audio.dart';
+
 const ink = Color(0xff160e17);
 const cream = Color(0xfffff4e8);
 const paper = Color(0xfffff9df);
@@ -89,9 +91,15 @@ class GameButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final top = Color.lerp(color, Colors.white, .24)!;
     final bottom = Color.lerp(color, ink, .18)!;
+    final callback = onTap;
+    void activate() {
+      ButtonSound.play(context);
+      callback!();
+    }
+
     return Semantics(
       button: onTap != null,
-      onTap: onTap,
+      onTap: callback == null ? null : activate,
       label: label,
       child: ExcludeSemantics(
         child: Opacity(
@@ -99,7 +107,7 @@ class GameButton extends StatelessWidget {
           child: Material(
             type: MaterialType.transparency,
             child: InkWell(
-              onTap: onTap,
+              onTap: callback == null ? null : activate,
               borderRadius: BorderRadius.circular(height),
               child: Ink(
                 height: height,
@@ -296,7 +304,10 @@ class RoundControl extends StatelessWidget {
       shape: const CircleBorder(side: BorderSide(color: ink, width: 2.6)),
       child: InkWell(
         customBorder: const CircleBorder(),
-        onTap: onTap,
+        onTap: () {
+          ButtonSound.play(context);
+          onTap();
+        },
         child: SizedBox(
           width: 48,
           height: 48,

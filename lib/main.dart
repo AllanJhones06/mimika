@@ -5,11 +5,12 @@ import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import 'audio.dart';
 import 'game.dart';
 import 'setup.dart';
 import 'skin.dart';
 
-const local = MethodChannel('mimika/local');
+export 'audio.dart' show local;
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -32,8 +33,9 @@ Future<void> main() async {
 }
 
 class MimikaApp extends StatelessWidget {
-  const MimikaApp({super.key, this.saved});
+  const MimikaApp({super.key, this.saved, this.clock});
   final String? saved;
+  final int Function()? clock;
 
   @override
   Widget build(BuildContext context) => MaterialApp(
@@ -49,13 +51,14 @@ class MimikaApp extends StatelessWidget {
         border: OutlineInputBorder(),
       ),
     ),
-    home: _GameHome(saved: saved),
+    home: _GameHome(saved: saved, clock: clock),
   );
 }
 
 class _GameHome extends StatefulWidget {
-  const _GameHome({this.saved});
+  const _GameHome({this.saved, this.clock});
   final String? saved;
+  final int Function()? clock;
   @override
   State<_GameHome> createState() => _GameHomeState();
 }
@@ -68,7 +71,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
   bool awake = false;
   bool dialogOpen = false;
   int left = 0;
-  int get now => DateTime.now().millisecondsSinceEpoch;
+  int get now => widget.clock?.call() ?? DateTime.now().millisecondsSinceEpoch;
 
   @override
   void initState() {
@@ -136,41 +139,68 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
       unawaited(platform('keepAwake', awake));
     }
     if (!foreground || current?.phase != Phase.running) return;
-    tick();
+    tick(playCountdown: false);
     if (current!.phase == Phase.running) {
       timer = Timer.periodic(const Duration(milliseconds: 150), (_) => tick());
     }
   }
 
-  void tick() {
+  void tick({bool playCountdown = true}) {
     final current = match;
     if (current == null || !foreground) return;
     final stamp = now;
     final expired = current.expire(stamp);
     final remaining = current.remaining(stamp);
-    if (expired || left != remaining) setState(() => left = remaining);
+    final changed = left != remaining;
+    if (expired || changed) setState(() => left = remaining);
+    if (!expired &&
+        playCountdown &&
+        changed &&
+        remaining > 0 &&
+        remaining <= 5 &&
+        current.settings.sound) {
+      playSound(SoundCue.countdown);
+    }
     if (expired) {
       timer?.cancel();
       timer = null;
       save();
-      if (current.settings.sound) unawaited(platform('alarm'));
+      if (current.settings.sound) playSound(SoundCue.alarm);
       if (current.settings.vibration) unawaited(HapticFeedback.heavyImpact());
     }
   }
 
   void change(Match current, bool Function() action) {
+    final before = current.phase;
     if (!identical(current, match) || !action()) return;
+    if (before == Phase.revealed &&
+        current.phase == Phase.running &&
+        current.settings.sound) {
+      playSound(SoundCue.whistle);
+    }
     setState(() => left = current.remaining(now));
     save();
     syncTimer();
   }
 
-  Future<void> edit(SetupPage page) async {
+  Future<void> edit(SetupPage page, {SetupSection? section}) async {
     final result = await Navigator.of(context).push<Settings>(
-      MaterialPageRoute(builder: (_) => SetupScreen(page, settings)),
+      MaterialPageRoute(
+        builder: (_) => SetupScreen(page, settings, section: section),
+      ),
     );
     if (result == null || !mounted) return;
     setState(() => settings = result);
+    save();
+  }
+
+  void playButton(VoidCallback action) {
+    if (settings.buttonSound) playSound(SoundCue.tap);
+    action();
+  }
+
+  void toggleImages() {
+    setState(() => settings = settings.copyWith(images: !settings.images));
     save();
   }
 
@@ -190,15 +220,17 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => playButton(() => Navigator.pop(context)),
             child: const Text('Voltar'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, SetupPage.categories),
+            onPressed: () =>
+                playButton(() => Navigator.pop(context, SetupPage.categories)),
             child: const Text('Adicionar categorias'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, SetupPage.settings),
+            onPressed: () =>
+                playButton(() => Navigator.pop(context, SetupPage.settings)),
             child: const Text('Reduzir rodadas'),
           ),
         ],
@@ -237,11 +269,11 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
         content: const Text('O placar desta partida será apagado.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context, false),
+            onPressed: () => playButton(() => Navigator.pop(context, false)),
             child: const Text('Continuar jogando'),
           ),
           TextButton(
-            onPressed: () => Navigator.pop(context, true),
+            onPressed: () => playButton(() => Navigator.pop(context, true)),
             child: const Text('Abandonar'),
           ),
         ],
@@ -270,7 +302,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
         ),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
+            onPressed: () => playButton(() => Navigator.pop(context)),
             child: const Text('Voltar'),
           ),
         ],
@@ -308,34 +340,44 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
   @override
   Widget build(BuildContext context) {
     final current = match;
+    final background = current == null || current.phase == Phase.finished
+        ? cream
+        : Color.lerp(
+            cream,
+            teamColor(current.settings.teams[current.teamIndex]),
+            .28,
+          )!;
     return PopScope(
       canPop: current == null,
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop && current != null) unawaited(leave());
       },
       child: Scaffold(
-        backgroundColor: cream,
-        body: CustomPaint(
-          painter: const DoodlePaper(),
-          child: SafeArea(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final ratio = (constraints.maxHeight / 775).clamp(.77, 1.18);
-                return Align(
-                  alignment: Alignment.topCenter,
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: SingleChildScrollView(
-                      padding: EdgeInsets.fromLTRB(14, 7 * ratio, 14, 14),
-                      child: current == null
-                          ? home(ratio)
-                          : current.phase == Phase.finished
-                          ? results(current, ratio)
-                          : game(current, ratio),
+        backgroundColor: background,
+        body: ButtonSound(
+          enabled: settings.buttonSound,
+          child: CustomPaint(
+            painter: const DoodlePaper(),
+            child: SafeArea(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final ratio = (constraints.maxHeight / 775).clamp(.77, 1.18);
+                  return Align(
+                    alignment: Alignment.topCenter,
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 520),
+                      child: SingleChildScrollView(
+                        padding: EdgeInsets.fromLTRB(14, 7 * ratio, 14, 14),
+                        child: current == null
+                            ? home(ratio)
+                            : current.phase == Phase.finished
+                            ? results(current, ratio)
+                            : game(current, ratio),
+                      ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
           ),
         ),
@@ -402,17 +444,26 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                     Icons.group_outlined,
                     'Equipes',
                     '${settings.teams.length}',
+                    () => edit(SetupPage.teams),
                   ),
                   quick(
                     Icons.autorenew_rounded,
                     'Rodadas',
                     '${settings.rounds}',
+                    () =>
+                        edit(SetupPage.settings, section: SetupSection.rounds),
                   ),
-                  quick(Icons.timer_outlined, 'Tempo', '${settings.seconds}s'),
+                  quick(
+                    Icons.timer_outlined,
+                    'Tempo',
+                    '${settings.seconds}s',
+                    () => edit(SetupPage.settings, section: SetupSection.time),
+                  ),
                   quick(
                     Icons.image_outlined,
                     'Cartas com\nimagem',
                     settings.images ? 'Ativado' : 'Desligado',
+                    toggleImages,
                     valueColor: settings.images
                         ? const Color(0xffa1ef65)
                         : lavender,
@@ -438,44 +489,49 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
   Widget quick(
     IconData icon,
     String label,
-    String value, {
+    String value,
+    VoidCallback onTap, {
     Color valueColor = const Color(0xffe0befc),
     bool last = false,
   }) => Expanded(
-    child: Container(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
-      decoration: last
-          ? null
-          : const BoxDecoration(
-              border: Border(
-                right: BorderSide(color: Color(0xffddc3f4), width: 1.5),
+    child: InkWell(
+      onTap: () => playButton(onTap),
+      borderRadius: BorderRadius.circular(10),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        decoration: last
+            ? null
+            : const BoxDecoration(
+                border: Border(
+                  right: BorderSide(color: Color(0xffddc3f4), width: 1.5),
+                ),
+              ),
+        child: Column(
+          children: [
+            Icon(icon, size: 27, color: ink),
+            SizedBox(
+              height: 29,
+              child: Center(
+                child: Text(
+                  label,
+                  textAlign: TextAlign.center,
+                  style: lettering(11.5),
+                ),
               ),
             ),
-      child: Column(
-        children: [
-          Icon(icon, size: 27, color: ink),
-          SizedBox(
-            height: 29,
-            child: Center(
-              child: Text(
-                label,
-                textAlign: TextAlign.center,
-                style: lettering(11.5),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+              decoration: BoxDecoration(
+                color: valueColor,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(value, style: lettering(13)),
               ),
             ),
-          ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
-            decoration: BoxDecoration(
-              color: valueColor,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(value, style: lettering(13)),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     ),
   );
@@ -514,7 +570,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
             Expanded(
               child: GameBadge(
                 team.name.toUpperCase(),
-                color: teamColors[team.color % teamColors.length],
+                color: teamColor(team),
                 icon: Icons.groups_rounded,
               ),
             ),
@@ -621,14 +677,84 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
         if (phase == Phase.expired) ...[
           const SizedBox(height: 15),
           GameBadge(
-            phase == Phase.expired
-                ? 'TEMPO ESGOTADO · CONFIRME O RESULTADO'
-                : 'UM TURNO, UMA CARTA',
+            'TEMPO ESGOTADO · CONFIRME O RESULTADO',
             color: lavender,
             size: 11.5,
           ),
         ],
+        if (current.settings.inlineScores) ...[
+          const SizedBox(height: 14),
+          inlineScoreboard(current),
+        ],
       ],
+    );
+  }
+
+  Color teamColor(Team team) => teamColors[team.color % teamColors.length];
+
+  Widget inlineScoreboard(Match current) {
+    final scores = current.scores;
+    return PaperPanel(
+      color: paper.withValues(alpha: .92),
+      padding: const EdgeInsets.fromLTRB(10, 7, 8, 7),
+      child: Row(
+        children: [
+          Text('PLACAR', style: lettering(11)),
+          const SizedBox(width: 9),
+          Expanded(
+            child: SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final (index, team) in current.settings.teams.indexed)
+                    Padding(
+                      padding: const EdgeInsets.only(right: 6),
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: Color.lerp(paper, teamColor(team), .34),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 5,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 8,
+                                height: 8,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: teamColor(team),
+                                  border: Border.all(color: ink, width: 1),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              ConstrainedBox(
+                                constraints: const BoxConstraints(
+                                  maxWidth: 120,
+                                ),
+                                child: Text(
+                                  team.name,
+                                  style: lettering(12),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text('${scores[index]}', style: lettering(13)),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 

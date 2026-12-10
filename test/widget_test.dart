@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart' show TextFormField;
+import 'package:flutter/material.dart' show Scaffold, TextFormField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimika/game.dart';
@@ -19,6 +19,10 @@ void main() {
           return null;
         });
   });
+
+  Iterable<Object?> getAudio() => calls
+      .where((call) => call.method == 'playSound')
+      .map((call) => call.arguments);
 
   Future<void> tap(WidgetTester tester, String label) async {
     final target = find.text(label).last;
@@ -47,6 +51,124 @@ void main() {
     await tap(tester, 'SALVAR');
     expect(find.text('90s'), findsOneWidget);
     expect(calls.where((call) => call.method == 'save'), hasLength(3));
+  });
+
+  testWidgets('atalhos abrem equipes e ajustes e alternam as imagens', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 820);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MimikaApp());
+    await tester.pumpAndSettle();
+    await tap(tester, 'Equipes');
+    expect(find.text('ADICIONAR EQUIPE'), findsWidgets);
+    await tap(tester, 'SALVAR');
+    await tap(tester, 'Rodadas');
+    await tap(tester, '10');
+    await tap(tester, 'SALVAR');
+    await tap(tester, 'Tempo');
+    await tap(tester, '30s');
+    await tap(tester, 'SALVAR');
+    await tap(tester, 'Ativado');
+    expect(find.text('Desligado'), findsOneWidget);
+    final saved = jsonDecode(
+      calls.lastWhere((call) => call.method == 'save').arguments as String,
+    );
+    final settings = Settings.fromJson(saved['settings']);
+    expect(settings.rounds, 10);
+    expect(settings.seconds, 30);
+    expect(settings.images, isFalse);
+  });
+
+  testWidgets('apita ao iniciar e emite um bip por segundo nos cinco finais', (
+    tester,
+  ) async {
+    var stamp = 1000;
+    const config = Settings(seconds: 7, buttonSound: false);
+    await tester.pumpWidget(
+      MimikaApp(
+        clock: () => stamp,
+        saved: jsonEncode({'settings': config.toJson()}),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tap(tester, 'JOGAR');
+    await tap(tester, 'REVELAR CARTA');
+    expect(getAudio(), isEmpty);
+    await tap(tester, 'INICIAR TEMPO');
+    expect(getAudio(), ['whistle']);
+    for (var elapsed = 1; elapsed <= 7; elapsed++) {
+      stamp = (elapsed + 1) * 1000;
+      await tester.pump(const Duration(seconds: 1));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        getAudio().where((cue) => cue == 'countdown').length,
+        (elapsed - 1).clamp(0, 5),
+      );
+    }
+    expect(getAudio(), ['whistle', ...List.filled(5, 'countdown'), 'alarm']);
+    expect(find.text('00:00'), findsOneWidget);
+    await tap(tester, 'ACERTOU!');
+    expect(getAudio().length, 7);
+  });
+
+  testWidgets(
+    'som dos botões independe do cronômetro e o placar pode ser oculto',
+    (tester) async {
+      var stamp = 1000;
+      const config = Settings(seconds: 6, sound: false, inlineScores: false);
+      await tester.pumpWidget(
+        MimikaApp(
+          clock: () => stamp,
+          saved: jsonEncode({'settings': config.toJson()}),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tap(tester, 'JOGAR');
+      expect(find.text('PLACAR'), findsNothing);
+      await tap(tester, 'REVELAR CARTA');
+      await tap(tester, 'INICIAR TEMPO');
+      stamp += 6000;
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+      expect(getAudio(), ['tap', 'tap', 'tap']);
+      expect(find.text('00:00'), findsOneWidget);
+    },
+  );
+
+  testWidgets('salva individualmente os dois controles de som e o placar', (
+    tester,
+  ) async {
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(393, 940);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(const MimikaApp());
+    await tester.pumpAndSettle();
+    await tap(tester, 'AJUSTES');
+    await tap(tester, 'Som dos botões');
+    await tap(tester, 'Placar durante a partida');
+    await tap(tester, 'SALVAR');
+    var data = jsonDecode(
+      calls.lastWhere((call) => call.method == 'save').arguments as String,
+    );
+    var settings = Settings.fromJson(data['settings']);
+    expect(settings.sound, isTrue);
+    expect(settings.buttonSound, isFalse);
+    expect(settings.inlineScores, isFalse);
+    await tap(tester, 'AJUSTES');
+    await tap(tester, 'Som do cronômetro');
+    await tap(tester, 'Som dos botões');
+    await tap(tester, 'SALVAR');
+    data = jsonDecode(
+      calls.lastWhere((call) => call.method == 'save').arguments as String,
+    );
+    settings = Settings.fromJson(data['settings']);
+    expect(settings.sound, isFalse);
+    expect(settings.buttonSound, isTrue);
+    expect(settings.inlineScores, isFalse);
   });
 
   testWidgets('salva valores personalizados para o tempo e as rodadas', (
@@ -92,6 +214,10 @@ void main() {
     await tester.pumpAndSettle();
     await tap(tester, 'JOGAR');
     expect(find.text('TIME A'), findsOneWidget);
+    expect(find.text('PLACAR'), findsOneWidget);
+    final background = tester
+        .widget<Scaffold>(find.byType(Scaffold))
+        .backgroundColor;
     await tap(tester, 'REVELAR CARTA');
     expect(find.text('00:59'), findsNothing);
     await tap(tester, 'INICIAR TEMPO');
@@ -99,6 +225,11 @@ void main() {
     expect(find.text('Acertou! +1 ponto'), findsOneWidget);
     await tap(tester, 'PRÓXIMA EQUIPE');
     expect(find.text('TIME B'), findsOneWidget);
+    expect(
+      tester.widget<Scaffold>(find.byType(Scaffold)).backgroundColor,
+      isNot(background),
+    );
+    expect(find.text('PLACAR'), findsOneWidget);
     expect(find.text('REVELAR CARTA').last, findsOneWidget);
     final saved = jsonDecode(
       calls.lastWhere((call) => call.method == 'save').arguments as String,
@@ -122,9 +253,9 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.text('00:00'), findsOneWidget);
-    expect(calls.where((call) => call.method == 'alarm'), hasLength(1));
+    expect(getAudio().where((cue) => cue == 'alarm'), hasLength(1));
     await tester.pump(const Duration(seconds: 2));
-    expect(calls.where((call) => call.method == 'alarm'), hasLength(1));
+    expect(getAudio().where((cue) => cue == 'alarm'), hasLength(1));
     await tap(tester, 'ERROU!');
     expect(find.text('Errou! 0 ponto'), findsOneWidget);
   });

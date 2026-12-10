@@ -4,9 +4,15 @@ Jogo presencial de mímica para Android, em português brasileiro. A equipe da v
 
 ## Instalação
 
-Baixe `MIMIKA-v1.0.0.apk` nos [lançamentos do repositório](https://github.com/AllanJhones06/mimika/releases). Abra o APK no Android e confirme a instalação. Se o sistema solicitar, autorize a instalação para o app que abriu o arquivo. Também é possível instalar por USB com `adb install -r MIMIKA-v1.0.0.apk`.
+Baixe `MIMIKA-v1.0.1.apk` nos [lançamentos do repositório](https://github.com/AllanJhones06/mimika/releases). Abra o APK no Android e confirme a instalação. Se o sistema solicitar, autorize a instalação para o app que abriu o arquivo. Também é possível instalar por USB com `adb install -r MIMIKA-v1.0.1.apk`.
 
 O APK disponibilizado no lançamento é uma compilação release assinada com a chave local do MIMIKA. Para instalar futuras versões sobre esta e preservar os dados do jogo, assine os lançamentos com a mesma chave.
+
+## Ajustes rápidos e sons
+
+No menu inicial, toque em Equipes, Rodadas ou Tempo para abrir a configuração correspondente. Cartas com imagem alterna essa opção com um toque.
+
+Em Ajustes, o som do cronômetro, o som dos botões e o placar durante a partida podem ser controlados separadamente. O cronômetro usa um apito no início, bipes a cada segundo nos cinco segundos finais e um aviso ao zerar. A cor do fundo identifica a equipe da vez.
 
 ## Baralho
 

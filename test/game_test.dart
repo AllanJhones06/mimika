@@ -7,6 +7,20 @@ import 'package:mimika/catalog.dart';
 import 'package:mimika/game.dart';
 
 void main() {
+  test('ajustes e partidas salvos na V1 mantêm preferências e ganham os novos padrões', () {
+    final original = Match.start(const Settings(sound: false, images: false));
+    final data = original.toJson();
+    final previousSettings = data['settings'] as Map<String, dynamic>;
+    previousSettings.remove('buttonSound');
+    previousSettings.remove('inlineScores');
+    final restored = Match.fromJson(data);
+    expect(restored.settings.sound, isFalse);
+    expect(restored.settings.buttonSound, isTrue);
+    expect(restored.settings.inlineScores, isTrue);
+    expect(restored.settings.images, isFalse);
+    expect(restored.deck, original.deck);
+  });
+
   test(
     'catálogo com 100 IDs, palavras e PNGs distintos, 25 em cada categoria',
     () {
