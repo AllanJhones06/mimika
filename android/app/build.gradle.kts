@@ -16,7 +16,7 @@ android {
 
     defaultConfig {
         // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.allanjhones.mimika.preview"
+        applicationId = "com.allanjhones.mimika.edition"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -29,11 +29,20 @@ android {
         versionName = flutter.versionName
     }
 
+    val releaseKeystore = System.getenv("MIMIKA_KEYSTORE_PATH")
+    if (!releaseKeystore.isNullOrBlank()) {
+        signingConfigs.create("mimikaRelease") {
+            storeFile = file(releaseKeystore)
+            storePassword = System.getenv("MIMIKA_STORE_PASSWORD")
+            keyAlias = System.getenv("MIMIKA_KEY_ALIAS")
+            keyPassword = System.getenv("MIMIKA_KEY_PASSWORD")
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // A persistent private CI key is optional; otherwise this is a test build.
+            signingConfig = signingConfigs.getByName(if (releaseKeystore.isNullOrBlank()) "debug" else "mimikaRelease")
         }
     }
 }

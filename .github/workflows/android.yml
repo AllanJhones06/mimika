@@ -1,14 +1,14 @@
-name: MIMIKA 1.2 Preview Android
+name: MIMIKA 1.3 Android
 on:
   push:
-    branches: ['release/mimika-1.2-preview']
+    branches: ['release/mimika-1.3']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   android:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -28,36 +28,92 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      - run: flutter build apk --release
-      - name: Verify APK signature
+      - name: Build universal APK
+        env:
+          MIMIKA_KEYSTORE_BASE64: ${{ secrets.MIMIKA_KEYSTORE_BASE64 }}
+          MIMIKA_STORE_PASSWORD: ${{ secrets.MIMIKA_STORE_PASSWORD }}
+          MIMIKA_KEY_ALIAS: ${{ secrets.MIMIKA_KEY_ALIAS }}
+          MIMIKA_KEY_PASSWORD: ${{ secrets.MIMIKA_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [[ -n "$MIMIKA_KEYSTORE_BASE64" ]]; then
+            : "${MIMIKA_STORE_PASSWORD:?}" "${MIMIKA_KEY_ALIAS:?}" "${MIMIKA_KEY_PASSWORD:?}"
+            export MIMIKA_KEYSTORE_PATH="$RUNNER_TEMP/mimika-release.jks"
+            umask 077
+            printf '%s' "$MIMIKA_KEYSTORE_BASE64" | base64 -d > "$MIMIKA_KEYSTORE_PATH"
+            trap 'rm -f "$MIMIKA_KEYSTORE_PATH"' EXIT
+            echo 'persistent' > "$RUNNER_TEMP/mimika-signing-mode"
+          else
+            echo 'debug' > "$RUNNER_TEMP/mimika-signing-mode"
+          fi
+          flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+      - name: Verify APK package, signature, version and ABIs
         run: |
           set -euo pipefail
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/MIMIKA-v1.2.0-PREVIEW.apk
-          signer="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$signer" verify --verbose --print-certs dist/MIMIKA-v1.2.0-PREVIEW.apk
-          (cd dist && sha256sum MIMIKA-v1.2.0-PREVIEW.apk > SHA256SUMS.txt)
+          apk=dist/MIMIKA-v1.3.0.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)")"
+          unzip -tq "$apk"
+          "$tools/zipalign" -c 4 "$apk"
+          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee dist/APK-verification.txt
+          "$tools/aapt" dump badging "$apk" | tee -a dist/APK-verification.txt
+          grep -F "package: name='com.allanjhones.mimika.edition' versionCode='5' versionName='1.3.0'" dist/APK-verification.txt
+          for abi in armeabi-v7a arm64-v8a x86_64; do
+            unzip -Z1 "$apk" | grep -Fx "lib/$abi/libflutter.so"
+            unzip -Z1 "$apk" | grep -Fx "lib/$abi/libapp.so"
+          done
+          cp "$RUNNER_TEMP/mimika-signing-mode" dist/SIGNING-MODE.txt
+          (cd dist && sha256sum MIMIKA-v1.3.0.apk > SHA256SUMS.txt)
+      - name: Download and inspect original APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p original
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern MIMIKA-v1.0.0.apk --dir original
+          tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)")"
+          "$tools/aapt" dump badging original/MIMIKA-v1.0.0.apk > original/badging.txt
+          grep -F "package: name='com.allanjhones.mimika'" original/badging.txt
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install and launch on Android emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash scripts/smoke_android_13.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MIMIKA-v1.2.0-PREVIEW
+          name: MIMIKA-v1.3.0
           path: dist/
           if-no-files-found: error
           retention-days: 30
   publish:
     needs: android
-    if: github.ref == 'refs/heads/release/mimika-1.2-preview'
+    if: github.ref == 'refs/heads/release/mimika-1.3'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MIMIKA-v1.2.0-PREVIEW
+          name: MIMIKA-v1.3.0
           path: dist
-      - name: Publish downloadable prerelease
+      - name: Publish tested APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          tag="v1.2.0-preview.${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MIMIKA 1.2 Preview" --notes "250 cartas: 100 artes originais e 150 novas cartas somente em texto. Instala separadamente da versão original, sem desinstalá-la. APK de teste assinado com chave de depuração. A edição completamente ilustrada ainda está pendente."
+          (cd dist && sha256sum -c SHA256SUMS.txt)
+          tag="v1.3.0-preview.${GITHUB_RUN_NUMBER}"
+          notes="Correção de instalação, 250 cartas e 100 artes originais; 150 artes ainda pendentes. Pacote separado da versão original e das prévias anteriores. Teste de instalação e abertura em Android API 35 concluído. Assinatura: $(cat dist/SIGNING-MODE.txt). Chave debug pode impedir atualizações futuras. Não desinstale a V1."
+          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MIMIKA 1.3 — prévia de instalação" --notes "$notes"
+          mkdir -p downloaded
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern MIMIKA-v1.3.0.apk --dir downloaded
+          cmp dist/MIMIKA-v1.3.0.apk downloaded/MIMIKA-v1.3.0.apk

@@ -47,3 +47,9 @@ flutter build apk --release
 O build local padrão usa a chave de depuração e gera `build/app/outputs/flutter-apk/app-release.apk`. Para distribuir uma atualização do APK publicado, assine o build com a chave de lançamento do MIMIKA usando o `apksigner` do SDK Android. Na máquina em que a V1 foi gerada, a chave e o arquivo de senha foram gravados em `%LOCALAPPDATA%\Mimika\signing`, fora do repositório.
 
 Os testes cobrem catálogo, validação de capacidade, ordem dos turnos com duas e quatro equipes, confirmação do resultado, expiração, empates, restauração e navegação.
+
+## MIMIKA 1.3 — correção de instalação (prévia)
+
+A versão 1.3.0 mantém 250 cartas e 100 artes originais. As 150 artes pendentes continuam em texto, sem placeholders. O pacote separado `com.allanjhones.mimika.edition` evita colisão com V1 e com prévias anteriores, mas não migra seus dados. Não desinstale a versão original. A causa exata do erro relatado na 1.2 ainda não foi reproduzida.
+
+O workflow testa o catálogo, análise e testes Flutter, integridade ZIP, certificado, ID, versão, ABIs e instalação/abertura no emulador Android API 35 antes de publicar um APK universal. Também verifica coexistência com a V1 quando o APK original é compatível com o emulador. O download publicado é conferido por SHA-256. Para assinatura persistente, configure os secrets privados MIMIKA_KEYSTORE_BASE64, MIMIKA_STORE_PASSWORD, MIMIKA_KEY_ALIAS e MIMIKA_KEY_PASSWORD. Sem eles a edição é uma prévia assinada em debug, com possível incompatibilidade de atualização futura; nenhuma chave é versionada.
