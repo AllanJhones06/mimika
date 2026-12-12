@@ -51,7 +51,11 @@ jobs:
           apk=dist/MIMIKA-v1.3.0-ASSINADO.apk
           "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$MIMIKA_KEY_ALIAS" --ks-pass env:MIMIKA_STORE_PASSWORD --key-pass env:MIMIKA_KEY_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/mimika-aligned.apk"
           "$tools/apksigner" verify --verbose --print-certs "$apk" | tee dist/APK-verification.txt
-          grep -F 'Verified using v1 scheme (JAR signing): true' dist/APK-verification.txt
+          # Android minSdk is 24. v1/JAR signing is not required for supported devices;
+          # apksigner can report false for v1 when it verifies only API 24+.
+          # Check the actual supported range and current device API explicitly.
+          "$tools/apksigner" verify --min-sdk-version 24 --max-sdk-version 27 --verbose "$apk" | tee dist/APK-verification-api24.txt
+          "$tools/apksigner" verify --min-sdk-version 35 --max-sdk-version 35 --verbose "$apk" | tee dist/APK-verification-api35.txt
           grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' dist/APK-verification.txt
           grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' dist/APK-verification.txt
           if grep -Ei 'certificate DN:.*Android Debug' dist/APK-verification.txt; then exit 1; fi
@@ -105,7 +109,7 @@ jobs:
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.txt)
           tag="v1.3.0-assinado.${GITHUB_RUN_NUMBER}"
-          notes="Mesmo jogo da 1.3, agora com certificado de lançamento (não debug) e assinatura v1/v2/v3 verificadas. Testado em emulador Android 15. Modo de chave: $(cat dist/SIGNING-MODE.txt). Uma chave de uso único não permite atualizações futuras com outra chave. 150 artes ainda pendentes. Não é uma garantia de instalação em todos os aparelhos."
+          notes="Mesmo jogo da 1.3, agora com certificado de lançamento (não debug) e assinaturas v2/v3 verificadas para Android 7.0 ou superior. Testado em emulador Android 15. Modo de chave: $(cat dist/SIGNING-MODE.txt). Uma chave de uso único não permite atualizações futuras com outra chave. 150 artes ainda pendentes. Não é uma garantia de instalação em todos os aparelhos."
           gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MIMIKA 1.3 — assinatura corrigida" --notes "$notes"
           mkdir -p downloaded
           gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern MIMIKA-v1.3.0-ASSINADO.apk --dir downloaded
