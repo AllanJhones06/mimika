@@ -1,6 +1,7 @@
 from pathlib import Path
 import hashlib
 import json
+import sys
 from PIL import Image
 
 root = Path(__file__).resolve().parents[1]
@@ -8,8 +9,10 @@ art = root / 'assets/art'
 manifest = json.loads((root / 'referencias/catalogo_v11.json').read_text(encoding='utf-8'))
 assert len(manifest) == 150
 ids = [f'{category}_{i:02d}' for category in ('cinema', 'animals', 'jobs', 'actions') for i in range(1, 26)]
-ids += [item['id'] for item in manifest]
-assert len(ids) == len(set(ids)) == 250
+preview = '--preview' in sys.argv
+if not preview:
+    ids += [item['id'] for item in manifest]
+assert len(ids) == len(set(ids)) == (100 if preview else 250)
 seen = {}
 errors = []
 for id in ids:
@@ -33,4 +36,4 @@ for id in ids:
         errors.append(f'{id}: {exc}')
 if errors:
     raise SystemExit('\n'.join(errors))
-print('250 imagens PNG únicas, dimensões e transparência verificadas. Revisão artística humana ainda necessária.')
+print(f'{len(ids)} imagens PNG únicas verificadas. Revisão artística humana ainda necessária.')

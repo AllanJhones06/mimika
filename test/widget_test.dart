@@ -5,6 +5,7 @@ import 'package:flutter/material.dart' show Scaffold, TextFormField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimika/game.dart';
+import 'package:mimika/catalog.dart';
 import 'package:mimika/main.dart';
 
 void main() {
@@ -31,6 +32,18 @@ void main() {
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
+
+  testWidgets('cartas Games aparecem sem solicitar arte inexistente', (tester) async {
+    final match = Match.start(const Settings(categories: {Category.games}));
+    final word = cardsById[match.deck.first]!.word.toUpperCase();
+    await tester.pumpWidget(MimikaApp(saved: jsonEncode({
+      'settings': match.settings.toJson(), 'match': match.toJson(),
+    })));
+    await tester.pumpAndSettle();
+    await tap(tester, 'REVELAR CARTA');
+    expect(find.text(word), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
 
   testWidgets('menu, categorias, equipes, ajustes e retorno', (tester) async {
     tester.view.devicePixelRatio = 1;

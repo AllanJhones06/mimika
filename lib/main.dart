@@ -617,7 +617,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                   child: wordCard(
                     card.word,
                     card.image,
-                    current.settings.images,
+                    current.settings.images && card.hasArtwork,
                   ),
                   builder: (context, scale, child) =>
                       Transform.scale(scale: scale, child: child),

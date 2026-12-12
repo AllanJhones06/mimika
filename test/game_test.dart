@@ -22,7 +22,7 @@ void main() {
   });
 
   test(
-    'catálogo com 250 IDs, palavras e PNGs distintos',
+    'catálogo com 250 IDs e palavras, 100 artes originais e 150 cartas de texto',
     () {
       expect(catalog.length, 250);
       expect(catalog.map((card) => card.id).toSet(), hasLength(250));
@@ -39,7 +39,9 @@ void main() {
         Category.actions,
       );
       final contents = <String>{};
-      for (final card in catalog) {
+      expect(catalog.where((card) => card.hasArtwork), hasLength(100));
+      expect(catalog.where((card) => !card.hasArtwork), hasLength(150));
+      for (final card in catalog.where((card) => card.hasArtwork)) {
         final bytes = File(card.image).readAsBytesSync();
         expect(
           bytes.take(8),
@@ -48,7 +50,7 @@ void main() {
         );
         contents.add(base64Encode(bytes));
       }
-      expect(contents, hasLength(250));
+      expect(contents, hasLength(100));
     },
   );
 

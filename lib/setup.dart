@@ -16,7 +16,7 @@ const categoryArt = [
   'animals_01',
   'jobs_01',
   'actions_01',
-  'games_01',
+  'menu_cards',
 ];
 const categoryColors = [pink, green, yellow, blue, pink];
 

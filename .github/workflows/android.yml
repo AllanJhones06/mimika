@@ -1,9 +1,8 @@
-name: MIMIKA Android
+name: MIMIKA 1.2 Preview Android
 on:
-  workflow_dispatch:
   push:
-    branches: [main, 'release/**']
-  pull_request:
+    branches: ['release/mimika-1.2-preview']
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
@@ -16,7 +15,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: python -m pip install Pillow
-      - run: python scripts/validar_artes_v11.py
+      - run: python scripts/validar_artes_v11.py --preview
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,14 +31,33 @@ jobs:
       - run: flutter build apk --release
       - name: Verify APK signature
         run: |
+          set -euo pipefail
           mkdir -p dist
-          cp build/app/outputs/flutter-apk/app-release.apk dist/MIMIKA-v1.1.0-TESTE.apk
+          cp build/app/outputs/flutter-apk/app-release.apk dist/MIMIKA-v1.2.0-PREVIEW.apk
           signer="$(find "${ANDROID_HOME}/build-tools" -name apksigner -type f | sort -V | tail -1)"
-          "$signer" verify --verbose --print-certs dist/MIMIKA-v1.1.0-TESTE.apk
-          (cd dist && sha256sum MIMIKA-v1.1.0-TESTE.apk > SHA256SUMS.txt)
+          "$signer" verify --verbose --print-certs dist/MIMIKA-v1.2.0-PREVIEW.apk
+          (cd dist && sha256sum MIMIKA-v1.2.0-PREVIEW.apk > SHA256SUMS.txt)
       - uses: actions/upload-artifact@v4
         with:
-          name: MIMIKA-v1.1.0-TESTE
+          name: MIMIKA-v1.2.0-PREVIEW
           path: dist/
           if-no-files-found: error
           retention-days: 30
+  publish:
+    needs: android
+    if: github.ref == 'refs/heads/release/mimika-1.2-preview'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MIMIKA-v1.2.0-PREVIEW
+          path: dist
+      - name: Publish downloadable prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="v1.2.0-preview.${GITHUB_RUN_NUMBER}"
+          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MIMIKA 1.2 Preview" --notes "250 cartas: 100 artes originais e 150 novas cartas somente em texto. Instala separadamente da versão original, sem desinstalá-la. APK de teste assinado com chave de depuração. A edição completamente ilustrada ainda está pendente."
