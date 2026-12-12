@@ -1,0 +1,602 @@
+[
+  {
+    "id": "cinema_26",
+    "title": "O Rei Leão"
+  },
+  {
+    "id": "cinema_27",
+    "title": "Toy Story"
+  },
+  {
+    "id": "cinema_28",
+    "title": "Procurando Nemo"
+  },
+  {
+    "id": "cinema_29",
+    "title": "Procurando Dory"
+  },
+  {
+    "id": "cinema_30",
+    "title": "Monstros S.A."
+  },
+  {
+    "id": "cinema_31",
+    "title": "Universidade Monstros"
+  },
+  {
+    "id": "cinema_32",
+    "title": "Os Incríveis"
+  },
+  {
+    "id": "cinema_33",
+    "title": "Carros"
+  },
+  {
+    "id": "cinema_34",
+    "title": "Ratatouille"
+  },
+  {
+    "id": "cinema_35",
+    "title": "WALL-E"
+  },
+  {
+    "id": "cinema_36",
+    "title": "Up: Altas Aventuras"
+  },
+  {
+    "id": "cinema_37",
+    "title": "Divertida Mente"
+  },
+  {
+    "id": "cinema_38",
+    "title": "Viva: A Vida é uma Festa"
+  },
+  {
+    "id": "cinema_39",
+    "title": "Luca"
+  },
+  {
+    "id": "cinema_40",
+    "title": "Red: Crescer é uma Fera"
+  },
+  {
+    "id": "cinema_41",
+    "title": "Soul"
+  },
+  {
+    "id": "cinema_42",
+    "title": "Elementos"
+  },
+  {
+    "id": "cinema_43",
+    "title": "Vida de Inseto"
+  },
+  {
+    "id": "cinema_44",
+    "title": "Valente"
+  },
+  {
+    "id": "cinema_45",
+    "title": "Dois Irmãos"
+  },
+  {
+    "id": "cinema_46",
+    "title": "Frozen"
+  },
+  {
+    "id": "cinema_47",
+    "title": "Moana"
+  },
+  {
+    "id": "cinema_48",
+    "title": "Encanto"
+  },
+  {
+    "id": "cinema_49",
+    "title": "Enrolados"
+  },
+  {
+    "id": "cinema_50",
+    "title": "Aladdin"
+  },
+  {
+    "id": "cinema_51",
+    "title": "A Bela e a Fera"
+  },
+  {
+    "id": "cinema_52",
+    "title": "A Pequena Sereia"
+  },
+  {
+    "id": "cinema_53",
+    "title": "Cinderela"
+  },
+  {
+    "id": "cinema_54",
+    "title": "Branca de Neve"
+  },
+  {
+    "id": "cinema_55",
+    "title": "A Bela Adormecida"
+  },
+  {
+    "id": "cinema_56",
+    "title": "Mulan"
+  },
+  {
+    "id": "cinema_57",
+    "title": "Pocahontas"
+  },
+  {
+    "id": "cinema_58",
+    "title": "Tarzan"
+  },
+  {
+    "id": "cinema_59",
+    "title": "Hércules"
+  },
+  {
+    "id": "cinema_60",
+    "title": "Lilo & Stitch"
+  },
+  {
+    "id": "cinema_61",
+    "title": "Dumbo"
+  },
+  {
+    "id": "cinema_62",
+    "title": "Bambi"
+  },
+  {
+    "id": "cinema_63",
+    "title": "Pinóquio"
+  },
+  {
+    "id": "cinema_64",
+    "title": "Peter Pan"
+  },
+  {
+    "id": "cinema_65",
+    "title": "Alice no País das Maravilhas"
+  },
+  {
+    "id": "cinema_66",
+    "title": "O Livro da Selva"
+  },
+  {
+    "id": "cinema_67",
+    "title": "Zootopia"
+  },
+  {
+    "id": "cinema_68",
+    "title": "Operação Big Hero"
+  },
+  {
+    "id": "cinema_69",
+    "title": "Detona Ralph"
+  },
+  {
+    "id": "cinema_70",
+    "title": "A Princesa e o Sapo"
+  },
+  {
+    "id": "cinema_71",
+    "title": "O Estranho Mundo de Jack"
+  },
+  {
+    "id": "cinema_72",
+    "title": "Shrek"
+  },
+  {
+    "id": "cinema_73",
+    "title": "Gato de Botas"
+  },
+  {
+    "id": "cinema_74",
+    "title": "Madagascar"
+  },
+  {
+    "id": "cinema_75",
+    "title": "Kung Fu Panda"
+  },
+  {
+    "id": "cinema_76",
+    "title": "Como Treinar o Seu Dragão"
+  },
+  {
+    "id": "cinema_77",
+    "title": "Megamente"
+  },
+  {
+    "id": "cinema_78",
+    "title": "Os Croods"
+  },
+  {
+    "id": "cinema_79",
+    "title": "Trolls"
+  },
+  {
+    "id": "cinema_80",
+    "title": "O Poderoso Chefinho"
+  },
+  {
+    "id": "cinema_81",
+    "title": "Espírito Indomável"
+  },
+  {
+    "id": "cinema_82",
+    "title": "A Era do Gelo"
+  },
+  {
+    "id": "cinema_83",
+    "title": "Rio"
+  },
+  {
+    "id": "cinema_84",
+    "title": "Ferdinando"
+  },
+  {
+    "id": "cinema_85",
+    "title": "Meu Malvado Favorito"
+  },
+  {
+    "id": "cinema_86",
+    "title": "Minions"
+  },
+  {
+    "id": "cinema_87",
+    "title": "Sing"
+  },
+  {
+    "id": "cinema_88",
+    "title": "Pets: A Vida Secreta dos Bichos"
+  },
+  {
+    "id": "cinema_89",
+    "title": "O Lorax"
+  },
+  {
+    "id": "cinema_90",
+    "title": "Grinch"
+  },
+  {
+    "id": "cinema_91",
+    "title": "Hotel Transilvânia"
+  },
+  {
+    "id": "cinema_92",
+    "title": "Tá Chovendo Hambúrguer"
+  },
+  {
+    "id": "cinema_93",
+    "title": "As Aventuras de Tintim"
+  },
+  {
+    "id": "cinema_94",
+    "title": "O Pequeno Príncipe"
+  },
+  {
+    "id": "cinema_95",
+    "title": "A Fuga das Galinhas"
+  },
+  {
+    "id": "cinema_96",
+    "title": "Coraline"
+  },
+  {
+    "id": "cinema_97",
+    "title": "Matilda"
+  },
+  {
+    "id": "cinema_98",
+    "title": "Esqueceram de Mim"
+  },
+  {
+    "id": "cinema_99",
+    "title": "Uma Noite no Museu"
+  },
+  {
+    "id": "cinema_100",
+    "title": "Jumanji"
+  },
+  {
+    "id": "cinema_101",
+    "title": "A Fantástica Fábrica de Chocolate"
+  },
+  {
+    "id": "cinema_102",
+    "title": "As Crônicas de Nárnia"
+  },
+  {
+    "id": "cinema_103",
+    "title": "Harry Potter"
+  },
+  {
+    "id": "cinema_104",
+    "title": "Mary Poppins"
+  },
+  {
+    "id": "cinema_105",
+    "title": "Sonic: O Filme"
+  },
+  {
+    "id": "cinema_106",
+    "title": "Super Mario Bros.: O Filme"
+  },
+  {
+    "id": "cinema_107",
+    "title": "Pokémon"
+  },
+  {
+    "id": "cinema_108",
+    "title": "Bob Esponja"
+  },
+  {
+    "id": "cinema_109",
+    "title": "Peppa Pig"
+  },
+  {
+    "id": "cinema_110",
+    "title": "Patrulha Canina"
+  },
+  {
+    "id": "cinema_111",
+    "title": "Bluey"
+  },
+  {
+    "id": "cinema_112",
+    "title": "Dora, a Aventureira"
+  },
+  {
+    "id": "cinema_113",
+    "title": "Scooby-Doo"
+  },
+  {
+    "id": "cinema_114",
+    "title": "Tom e Jerry"
+  },
+  {
+    "id": "cinema_115",
+    "title": "Pica-Pau"
+  },
+  {
+    "id": "cinema_116",
+    "title": "Chaves"
+  },
+  {
+    "id": "cinema_117",
+    "title": "Os Simpsons"
+  },
+  {
+    "id": "cinema_118",
+    "title": "Dragon Ball"
+  },
+  {
+    "id": "cinema_119",
+    "title": "Avatar: A Lenda de Aang"
+  },
+  {
+    "id": "cinema_120",
+    "title": "Homem-Aranha"
+  },
+  {
+    "id": "cinema_121",
+    "title": "Batman"
+  },
+  {
+    "id": "cinema_122",
+    "title": "Superman"
+  },
+  {
+    "id": "cinema_123",
+    "title": "Jurassic Park"
+  },
+  {
+    "id": "cinema_124",
+    "title": "De Volta para o Futuro"
+  },
+  {
+    "id": "cinema_125",
+    "title": "Star Wars"
+  },
+  {
+    "id": "games_01",
+    "title": "Super Mario Bros."
+  },
+  {
+    "id": "games_02",
+    "title": "Mario Kart"
+  },
+  {
+    "id": "games_03",
+    "title": "Donkey Kong Country"
+  },
+  {
+    "id": "games_04",
+    "title": "Super Smash Bros."
+  },
+  {
+    "id": "games_05",
+    "title": "The Legend of Zelda"
+  },
+  {
+    "id": "games_06",
+    "title": "Pokémon Red e Blue"
+  },
+  {
+    "id": "games_07",
+    "title": "Sonic the Hedgehog"
+  },
+  {
+    "id": "games_08",
+    "title": "Minecraft"
+  },
+  {
+    "id": "games_09",
+    "title": "Roblox"
+  },
+  {
+    "id": "games_10",
+    "title": "Fortnite"
+  },
+  {
+    "id": "games_11",
+    "title": "Free Fire"
+  },
+  {
+    "id": "games_12",
+    "title": "Among Us"
+  },
+  {
+    "id": "games_13",
+    "title": "Fall Guys"
+  },
+  {
+    "id": "games_14",
+    "title": "Rocket League"
+  },
+  {
+    "id": "games_15",
+    "title": "Pac-Man"
+  },
+  {
+    "id": "games_16",
+    "title": "Tetris"
+  },
+  {
+    "id": "games_17",
+    "title": "Space Invaders"
+  },
+  {
+    "id": "games_18",
+    "title": "Pong"
+  },
+  {
+    "id": "games_19",
+    "title": "Street Fighter"
+  },
+  {
+    "id": "games_20",
+    "title": "Mortal Kombat"
+  },
+  {
+    "id": "games_21",
+    "title": "Tekken"
+  },
+  {
+    "id": "games_22",
+    "title": "Crash Bandicoot"
+  },
+  {
+    "id": "games_23",
+    "title": "Spyro the Dragon"
+  },
+  {
+    "id": "games_24",
+    "title": "Rayman"
+  },
+  {
+    "id": "games_25",
+    "title": "Cuphead"
+  },
+  {
+    "id": "games_26",
+    "title": "Sackboy"
+  },
+  {
+    "id": "games_27",
+    "title": "Astro Bot"
+  },
+  {
+    "id": "games_28",
+    "title": "Plants vs. Zombies"
+  },
+  {
+    "id": "games_29",
+    "title": "Angry Birds"
+  },
+  {
+    "id": "games_30",
+    "title": "Subway Surfers"
+  },
+  {
+    "id": "games_31",
+    "title": "Candy Crush Saga"
+  },
+  {
+    "id": "games_32",
+    "title": "Cut the Rope"
+  },
+  {
+    "id": "games_33",
+    "title": "Fruit Ninja"
+  },
+  {
+    "id": "games_34",
+    "title": "Clash of Clans"
+  },
+  {
+    "id": "games_35",
+    "title": "Clash Royale"
+  },
+  {
+    "id": "games_36",
+    "title": "Brawl Stars"
+  },
+  {
+    "id": "games_37",
+    "title": "Stardew Valley"
+  },
+  {
+    "id": "games_38",
+    "title": "Animal Crossing"
+  },
+  {
+    "id": "games_39",
+    "title": "The Sims"
+  },
+  {
+    "id": "games_40",
+    "title": "Just Dance"
+  },
+  {
+    "id": "games_41",
+    "title": "Guitar Hero"
+  },
+  {
+    "id": "games_42",
+    "title": "EA Sports FC"
+  },
+  {
+    "id": "games_43",
+    "title": "eFootball"
+  },
+  {
+    "id": "games_44",
+    "title": "Need for Speed"
+  },
+  {
+    "id": "games_45",
+    "title": "Gran Turismo"
+  },
+  {
+    "id": "games_46",
+    "title": "Forza Horizon"
+  },
+  {
+    "id": "games_47",
+    "title": "Grand Theft Auto"
+  },
+  {
+    "id": "games_48",
+    "title": "Red Dead Redemption"
+  },
+  {
+    "id": "games_49",
+    "title": "God of War"
+  },
+  {
+    "id": "games_50",
+    "title": "Resident Evil"
+  }
+]

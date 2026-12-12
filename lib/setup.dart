@@ -11,8 +11,14 @@ enum SetupPage { teams, categories, settings }
 
 enum SetupSection { time, rounds }
 
-const categoryArt = ['cinema_01', 'animals_01', 'jobs_01', 'actions_01'];
-const categoryColors = [pink, green, yellow, blue];
+const categoryArt = [
+  'cinema_01',
+  'animals_01',
+  'jobs_01',
+  'actions_01',
+  'games_01',
+];
+const categoryColors = [pink, green, yellow, blue, pink];
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen(this.page, this.settings, {this.section, super.key});

@@ -22,17 +22,17 @@ void main() {
   });
 
   test(
-    'catálogo com 100 IDs, palavras e PNGs distintos, 25 em cada categoria',
+    'catálogo com 250 IDs, palavras e PNGs distintos',
     () {
-      expect(catalog.length, 100);
-      expect(catalog.map((card) => card.id).toSet(), hasLength(100));
+      expect(catalog.length, 250);
+      expect(catalog.map((card) => card.id).toSet(), hasLength(250));
       expect(
         catalog.map((card) => card.word.toLowerCase()).toSet(),
-        hasLength(100),
+        hasLength(250),
       );
       expect(
         Category.values.map((category) => category.cards.length),
-        everyElement(25),
+        orderedEquals([125, 25, 25, 25, 50]),
       );
       expect(
         catalog.singleWhere((card) => card.word == 'Jogar beisebol').category,
@@ -48,7 +48,7 @@ void main() {
         );
         contents.add(base64Encode(bytes));
       }
-      expect(contents, hasLength(100));
+      expect(contents, hasLength(250));
     },
   );
 
@@ -59,8 +59,8 @@ void main() {
       final four = [for (var i = 0; i < 4; i++) Team('Time $i', i)];
       final five = [...four, const Team('Quinta', 4)];
       expect(
-        Match.start(base.copyWith(teams: five, rounds: 20)).deck.toSet(),
-        hasLength(100),
+        Match.start(base.copyWith(teams: five, rounds: 50)).deck.toSet(),
+        hasLength(250),
       );
       final insufficient = base.copyWith(
         teams: four,

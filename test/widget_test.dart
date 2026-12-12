@@ -40,7 +40,9 @@ void main() {
     await tester.pumpWidget(const MimikaApp());
     await tester.pumpAndSettle();
     await tap(tester, 'CATEGORIAS');
-    expect(find.text('25 cartas'), findsNWidgets(4));
+    expect(find.text('25 cartas'), findsNWidgets(3));
+    expect(find.text('125 cartas'), findsOneWidget);
+    expect(find.text('50 cartas'), findsOneWidget);
     await tap(tester, 'SALVAR');
     await tap(tester, 'EQUIPES');
     await tap(tester, 'ADICIONAR EQUIPE');
@@ -299,7 +301,7 @@ void main() {
   testWidgets(
     'oferece adicionar categorias ou reduzir rodadas se o baralho não basta',
     (tester) async {
-      const config = Settings(rounds: 100);
+      const config = Settings(rounds: 126);
       await tester.pumpWidget(
         MimikaApp(saved: jsonEncode({'settings': config.toJson()})),
       );

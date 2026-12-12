@@ -18,15 +18,20 @@ Em Ajustes, o som do cronômetro, o som dos botões e o placar durante a partida
 
 | Categoria | Cartas ilustradas |
 | --- | ---: |
-| Cinema | 25 |
+| Cinema | 125 |
 | Animais | 25 |
 | Profissões | 25 |
 | Ações | 25 |
-| **Total** | **100** |
+| Games | 50 |
+| **Total planejado** | **250** |
 
 “Jogar beisebol” está em Ações. A partida usa uma carta diferente por turno e sorteia apenas das categorias selecionadas. O menu começa com duas equipes, cinco rodadas e 60 segundos por turno. Equipes, preferências e partidas em andamento ficam no aparelho. O app funciona offline com imagens e som locais.
 
 O catálogo está em `lib/catalog.dart`. Para acrescentar uma carta, preserve os IDs existentes e inclua o PNG de 256 × 256 px correspondente em `assets/art`. O briefing original e as duas referências aprovadas estão no repositório, junto às [notas de arte](referencias/ILUSTRACOES.md). A fonte Nunito é distribuída com a [SIL Open Font License](assets/fonts/OFL.txt).
+
+## Estado da branch 1.1
+
+**Em preparação, não distribuível:** as 150 artes novas ainda precisam ser integradas e revisadas. Não publique APK enquanto a verificação de imagens não passar. A branch main e a release anterior permanecem intactas.
 
 ## Desenvolvimento
 

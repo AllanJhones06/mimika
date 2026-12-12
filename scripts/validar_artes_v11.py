@@ -1,0 +1,36 @@
+from pathlib import Path
+import hashlib
+import json
+from PIL import Image
+
+root = Path(__file__).resolve().parents[1]
+art = root / 'assets/art'
+manifest = json.loads((root / 'referencias/catalogo_v11.json').read_text(encoding='utf-8'))
+assert len(manifest) == 150
+ids = [f'{category}_{i:02d}' for category in ('cinema', 'animals', 'jobs', 'actions') for i in range(1, 26)]
+ids += [item['id'] for item in manifest]
+assert len(ids) == len(set(ids)) == 250
+seen = {}
+errors = []
+for id in ids:
+    path = art / f'{id}.png'
+    try:
+        with Image.open(path) as source:
+            if source.format != 'PNG' or source.size != (256, 256):
+                raise ValueError('PNG 256x256 obrigatório')
+            rgba = source.convert('RGBA')
+            lo, hi = rgba.getchannel('A').getextrema()
+            if lo != 0 or hi == 0:
+                raise ValueError('sem transparência real ou imagem vazia')
+            if id in {item['id'] for item in manifest}:
+                if any(rgba.getchannel('A').getpixel(p) != 0 for p in ((0,0),(255,0),(0,255),(255,255))):
+                    raise ValueError('cantos devem ser transparentes')
+            digest = hashlib.sha256(rgba.tobytes()).hexdigest()
+            if digest in seen:
+                raise ValueError(f'arte duplicada de {seen[digest]}')
+            seen[digest] = id
+    except Exception as exc:
+        errors.append(f'{id}: {exc}')
+if errors:
+    raise SystemExit('\n'.join(errors))
+print('250 imagens PNG únicas, dimensões e transparência verificadas. Revisão artística humana ainda necessária.')

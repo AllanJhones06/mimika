@@ -24,6 +24,7 @@ class Settings {
       Category.animals,
       Category.jobs,
       Category.actions,
+      Category.games,
     },
     this.rounds = 5,
     this.seconds = 60,
