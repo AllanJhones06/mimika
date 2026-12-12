@@ -1,116 +1,109 @@
-name: MIMIKA 1.3 — release signing repair
+name: MIMIKA 1.4 Android
 on:
   push:
-    branches: ['release/mimika-1.3']
-    paths: ['.github/workflows/android.yml']
+    branches: ['release/mimika-1.4']
   workflow_dispatch:
+
 permissions:
   contents: read
+
+concurrency:
+  group: mimika-1.4-release
+  cancel-in-progress: false
+
 jobs:
-  repair:
+  android:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 55
     steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install Pillow
+      - run: python scripts/validar_artes_v11.py
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-      - name: Download exact previously tested APK
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          mkdir -p input dist
-          gh release download v1.3.0-preview.4 --repo "$GITHUB_REPOSITORY" --pattern MIMIKA-v1.3.0.apk --dir input
-          echo '91b75a1a0cfe031728fc68ae31d9c9c789827e31317ce9bd0767b83a15e32d29  input/MIMIKA-v1.3.0.apk' | sha256sum -c -
-      - name: Sign using non-debug release certificate
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.x'
+          cache: true
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build universal APK
+        run: flutter build apk --release --target-platform android-arm,android-arm64,android-x64
+      - name: Sign and verify release APK
         env:
           MIMIKA_KEYSTORE_BASE64: ${{ secrets.MIMIKA_KEYSTORE_BASE64 }}
           MIMIKA_STORE_PASSWORD: ${{ secrets.MIMIKA_STORE_PASSWORD }}
           MIMIKA_KEY_ALIAS: ${{ secrets.MIMIKA_KEY_ALIAS }}
           MIMIKA_KEY_PASSWORD: ${{ secrets.MIMIKA_KEY_PASSWORD }}
+        run: bash scripts/assinar_android_14.sh
+      - name: Download the APK from version 1.3 for the coexistence test
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          set -euo pipefail
-          umask 077
-          ks="$RUNNER_TEMP/mimika-repair.jks"
-          trap 'rm -f "$ks" "$RUNNER_TEMP/mimika-aligned.apk"' EXIT
-          if [[ -n "$MIMIKA_KEYSTORE_BASE64" ]]; then
-            : "${MIMIKA_STORE_PASSWORD:?}" "${MIMIKA_KEY_ALIAS:?}" "${MIMIKA_KEY_PASSWORD:?}"
-            printf '%s' "$MIMIKA_KEYSTORE_BASE64" | base64 -d > "$ks"
-            echo persistent > dist/SIGNING-MODE.txt
-          else
-            export MIMIKA_STORE_PASSWORD="$(openssl rand -hex 32)"
-            echo "::add-mask::$MIMIKA_STORE_PASSWORD"
-            export MIMIKA_KEY_PASSWORD="$MIMIKA_STORE_PASSWORD"
-            export MIMIKA_KEY_ALIAS=mimika
-            keytool -genkeypair -keystore "$ks" -storetype PKCS12 -storepass:env MIMIKA_STORE_PASSWORD -keypass:env MIMIKA_KEY_PASSWORD -alias "$MIMIKA_KEY_ALIAS" -keyalg RSA -keysize 3072 -sigalg SHA256withRSA -validity 10000 -dname 'CN=MIMIKA Release,O=MIMIKA,C=BR' -noprompt
-            echo one-time-release-key > dist/SIGNING-MODE.txt
-          fi
-          tools="$(dirname "$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)")"
-          "$tools/zipalign" -P 16 -f 4 input/MIMIKA-v1.3.0.apk "$RUNNER_TEMP/mimika-aligned.apk"
-          apk=dist/MIMIKA-v1.3.0-ASSINADO.apk
-          "$tools/apksigner" sign --ks "$ks" --ks-key-alias "$MIMIKA_KEY_ALIAS" --ks-pass env:MIMIKA_STORE_PASSWORD --key-pass env:MIMIKA_KEY_PASSWORD --v1-signing-enabled true --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/mimika-aligned.apk"
-          "$tools/apksigner" verify --verbose --print-certs "$apk" | tee dist/APK-verification.txt
-          # Android minSdk is 24. v1/JAR signing is not required for supported devices;
-          # apksigner can report false for v1 when it verifies only API 24+.
-          # Check the actual supported range and current device API explicitly.
-          "$tools/apksigner" verify --min-sdk-version 24 --max-sdk-version 27 --verbose "$apk" | tee dist/APK-verification-api24.txt
-          "$tools/apksigner" verify --min-sdk-version 35 --max-sdk-version 35 --verbose "$apk" | tee dist/APK-verification-api35.txt
-          grep -F 'Verified using v2 scheme (APK Signature Scheme v2): true' dist/APK-verification.txt
-          grep -F 'Verified using v3 scheme (APK Signature Scheme v3): true' dist/APK-verification.txt
-          if grep -Ei 'certificate DN:.*Android Debug' dist/APK-verification.txt; then exit 1; fi
-          "$tools/zipalign" -c -P 16 4 "$apk"
-          unzip -tq "$apk"
-          "$tools/aapt" dump badging "$apk" | tee -a dist/APK-verification.txt
-          grep -F "package: name='com.allanjhones.mimika.edition' versionCode='5' versionName='1.3.0'" dist/APK-verification.txt
-          unzip -Z1 "$apk" | grep -Fx lib/arm64-v8a/libapp.so
-          (cd dist && sha256sum MIMIKA-v1.3.0-ASSINADO.apk > SHA256SUMS.txt)
+          mkdir original
+          gh release download v1.3.0-assinado.6 --repo "$GITHUB_REPOSITORY" \
+            --pattern MIMIKA-v1.3.0-ASSINADO.apk --pattern SHA256SUMS.txt --dir original
+          (cd original && sha256sum -c SHA256SUMS.txt)
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Install exact signed APK on Android emulator
+      - name: Install and launch the signed APK offline
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 35
           arch: x86_64
           target: google_apis
           disable-animations: true
-          script: |
-            set -euo pipefail
-            adb install dist/MIMIKA-v1.3.0-ASSINADO.apk | tee dist/emulator-test.txt
-            adb shell svc wifi disable
-            adb shell svc data disable
-            adb shell am start -W -n com.allanjhones.mimika.edition/com.allanjhones.mimika.MainActivity | tee -a dist/emulator-test.txt
-            grep -q 'Status: ok' dist/emulator-test.txt
-            sleep 8
-            adb shell pidof com.allanjhones.mimika.edition | tee -a dist/emulator-test.txt
+          script: bash scripts/smoke_android_14.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MIMIKA-v1.3.0-ASSINADO
+          name: MIMIKA-v1.4.0-ASSINADO
           path: dist/
           if-no-files-found: error
+
   publish:
-    needs: repair
-    if: github.ref == 'refs/heads/release/mimika-1.3'
+    needs: android
+    if: github.ref == 'refs/heads/release/mimika-1.4'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MIMIKA-v1.3.0-ASSINADO
+          name: MIMIKA-v1.4.0-ASSINADO
           path: dist
-      - name: Publish verified release APK
+      - name: Verify the release download and publish
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          tag="v1.3.0-assinado.${GITHUB_RUN_NUMBER}"
-          notes="Mesmo jogo da 1.3, agora com certificado de lançamento (não debug) e assinaturas v2/v3 verificadas para Android 7.0 ou superior. Testado em emulador Android 15. Modo de chave: $(cat dist/SIGNING-MODE.txt). Uma chave de uso único não permite atualizações futuras com outra chave. 150 artes ainda pendentes. Não é uma garantia de instalação em todos os aparelhos."
-          gh release create "$tag" dist/* --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease --title "MIMIKA 1.3 — assinatura corrigida" --notes "$notes"
-          mkdir -p downloaded
-          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern MIMIKA-v1.3.0-ASSINADO.apk --dir downloaded
-          cmp dist/MIMIKA-v1.3.0-ASSINADO.apk downloaded/MIMIKA-v1.3.0-ASSINADO.apk
+          tag=v1.4.0
+          apk=MIMIKA-v1.4.0-ASSINADO.apk
+          notes="250 cartas ilustradas e cinco categorias disponíveis offline. APK universal com assinatura de lançamento V2/V3. Instalação e abertura sem rede verificadas em Android 15 ao lado da versão 1.3. O pacote separado mantém a instalação e os dados da 1.3 no aparelho."
+          if [[ "$(cat dist/SIGNING-MODE.txt)" == one-time-release-key ]]; then
+            notes="$notes A chave de lançamento é de uso único. Uma compilação assinada com outra chave precisará de outro pacote ou de uma instalação nova."
+          fi
+          gh release create "$tag" dist/* --draft --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "MIMIKA 1.4.0 — Edição ilustrada" --notes "$notes"
+          asset_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
+            --jq '.[] | select(.tag_name == "v1.4.0" and .draft) | .assets[] | select(.name == "MIMIKA-v1.4.0-ASSINADO.apk") | .id')"
+          test -n "$asset_id"
+          mkdir downloaded
+          gh api -H 'Accept: application/octet-stream' \
+            "repos/$GITHUB_REPOSITORY/releases/assets/$asset_id" > "downloaded/$apk"
+          (cd downloaded && sha256sum -c ../dist/SHA256SUMS.txt)
+          gh release edit "$tag" --repo "$GITHUB_REPOSITORY" --draft=false
+          curl --fail --location --retry 5 --retry-all-errors \
+            "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/$tag/$apk" \
+            --output "downloaded/$apk"
+          (cd downloaded && sha256sum -c ../dist/SHA256SUMS.txt)

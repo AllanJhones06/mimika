@@ -5,10 +5,6 @@ class GameCard {
   final Category category;
   final String word;
   String get image => 'assets/art/$id.png';
-
-  // Preview: only the original 100 illustrations are bundled.
-  bool get hasArtwork => category != Category.games &&
-      (category != Category.cinema || int.parse(id.split('_').last) <= 25);
 }
 
 enum Category {

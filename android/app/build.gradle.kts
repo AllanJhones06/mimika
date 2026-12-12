@@ -15,8 +15,7 @@ android {
     }
 
     defaultConfig {
-        // TODO: Specify your own unique Application ID (https://developer.android.com/studio/build/application-id.html).
-        applicationId = "com.allanjhones.mimika.edition"
+        applicationId = "com.allanjhones.mimika.illustrated"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
         minSdk = flutter.minSdkVersion
@@ -41,8 +40,9 @@ android {
 
     buildTypes {
         release {
-            // A persistent private CI key is optional; otherwise this is a test build.
-            signingConfig = signingConfigs.getByName(if (releaseKeystore.isNullOrBlank()) "debug" else "mimikaRelease")
+            if (!releaseKeystore.isNullOrBlank()) {
+                signingConfig = signingConfigs.getByName("mimikaRelease")
+            }
         }
     }
 }

@@ -1,7 +1,8 @@
 import 'dart:convert';
 
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart' show Scaffold, TextFormField;
+import 'package:flutter/material.dart'
+    show AssetImage, Image, Scaffold, TextFormField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimika/game.dart';
@@ -33,17 +34,28 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets('cartas Games aparecem sem solicitar arte inexistente', (tester) async {
-    final match = Match.start(const Settings(categories: {Category.games}));
-    final word = cardsById[match.deck.first]!.word.toUpperCase();
-    await tester.pumpWidget(MimikaApp(saved: jsonEncode({
-      'settings': match.settings.toJson(), 'match': match.toJson(),
-    })));
-    await tester.pumpAndSettle();
-    await tap(tester, 'REVELAR CARTA');
-    expect(find.text(word), findsOneWidget);
-    expect(tester.takeException(), isNull);
-  });
+  testWidgets(
+    'cartas Games exibem a arte correspondente ao revelar',
+    (tester) async {
+      final match = Match.start(const Settings(categories: {Category.games}));
+      final card = cardsById[match.deck.first]!;
+      final illustration = find.byWidgetPredicate(
+        (widget) => widget is Image &&
+            widget.image is AssetImage &&
+            (widget.image as AssetImage).assetName == card.image,
+      );
+      await tester.pumpWidget(MimikaApp(saved: jsonEncode({
+        'settings': match.settings.toJson(),
+        'match': match.toJson(),
+      })));
+      await tester.pumpAndSettle();
+      expect(illustration, findsNothing);
+      await tap(tester, 'REVELAR CARTA');
+      expect(find.text(card.word.toUpperCase()), findsOneWidget);
+      expect(illustration, findsOneWidget);
+      expect(tester.takeException(), isNull);
+    },
+  );
 
   testWidgets('menu, categorias, equipes, ajustes e retorno', (tester) async {
     tester.view.devicePixelRatio = 1;
