@@ -36,6 +36,17 @@ TextStyle lettering(
   height: 1.06,
 );
 
+TextStyle teamLettering(
+  double size, {
+  FontWeight weight = FontWeight.w700,
+  Color color = ink,
+}) => TextStyle(
+  fontFamily: 'Roboto',
+  fontSize: size,
+  fontWeight: weight,
+  color: color,
+);
+
 class OutlineText extends StatelessWidget {
   const OutlineText(this.label, {super.key, required this.size});
   final String label;
@@ -232,11 +243,13 @@ class GameBadge extends StatelessWidget {
     this.color = lavender,
     this.icon,
     this.size = 15,
+    this.textStyle,
   });
   final String label;
   final Color color;
   final IconData? icon;
   final double size;
+  final TextStyle? textStyle;
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
@@ -256,7 +269,7 @@ class GameBadge extends StatelessWidget {
         Flexible(
           child: Text(
             label,
-            style: lettering(size),
+            style: textStyle ?? lettering(size),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
           ),

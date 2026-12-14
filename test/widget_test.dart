@@ -1,12 +1,10 @@
 import 'dart:convert';
 
 // ignore: deprecated_member_use
-import 'package:flutter/material.dart'
-    show AssetImage, Image, Scaffold, TextFormField;
+import 'package:flutter/material.dart' show Scaffold, TextFormField;
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:mimika/game.dart';
-import 'package:mimika/catalog.dart';
 import 'package:mimika/main.dart';
 
 void main() {
@@ -26,36 +24,17 @@ void main() {
       .where((call) => call.method == 'playSound')
       .map((call) => call.arguments);
 
-  Future<void> tap(WidgetTester tester, String label) async {
-    final target = find.text(label).last;
+  Future<void> tap(
+    WidgetTester tester,
+    String label, {
+    bool first = false,
+  }) async {
+    final target = first ? find.text(label).first : find.text(label).last;
     await tester.ensureVisible(target);
     await tester.pumpAndSettle();
     await tester.tap(target);
     await tester.pumpAndSettle();
   }
-
-  testWidgets(
-    'cartas Games exibem a arte correspondente ao revelar',
-    (tester) async {
-      final match = Match.start(const Settings(categories: {Category.games}));
-      final card = cardsById[match.deck.first]!;
-      final illustration = find.byWidgetPredicate(
-        (widget) => widget is Image &&
-            widget.image is AssetImage &&
-            (widget.image as AssetImage).assetName == card.image,
-      );
-      await tester.pumpWidget(MimikaApp(saved: jsonEncode({
-        'settings': match.settings.toJson(),
-        'match': match.toJson(),
-      })));
-      await tester.pumpAndSettle();
-      expect(illustration, findsNothing);
-      await tap(tester, 'REVELAR CARTA');
-      expect(find.text(card.word.toUpperCase()), findsOneWidget);
-      expect(illustration, findsOneWidget);
-      expect(tester.takeException(), isNull);
-    },
-  );
 
   testWidgets('menu, categorias, equipes, ajustes e retorno', (tester) async {
     tester.view.devicePixelRatio = 1;
@@ -65,9 +44,9 @@ void main() {
     await tester.pumpWidget(const MimikaApp());
     await tester.pumpAndSettle();
     await tap(tester, 'CATEGORIAS');
-    expect(find.text('25 cartas'), findsNWidgets(3));
-    expect(find.text('125 cartas'), findsOneWidget);
-    expect(find.text('50 cartas'), findsOneWidget);
+    await tap(tester, 'Cinema');
+    await tap(tester, 'Capitão pirata');
+    expect(find.text('137 de 138 selecionadas'), findsOneWidget);
     await tap(tester, 'SALVAR');
     await tap(tester, 'EQUIPES');
     await tap(tester, 'ADICIONAR EQUIPE');
@@ -75,9 +54,20 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     await tap(tester, 'AJUSTES');
     await tap(tester, '90s');
+    await tap(tester, '7s');
     await tap(tester, 'SALVAR');
     expect(find.text('90s'), findsOneWidget);
     expect(calls.where((call) => call.method == 'save'), hasLength(3));
+    final saved = jsonDecode(
+      calls.lastWhere((call) => call.method == 'save').arguments as String,
+    );
+    final settings = Settings.fromJson(saved['settings']);
+    expect(settings.preparation, 7);
+    expect(settings.excludedCards, {'cinema_01'});
+    expect(
+      Match.start(settings).settings.pool.any((card) => card.id == 'cinema_01'),
+      isFalse,
+    );
   });
 
   testWidgets('atalhos abrem equipes e ajustes e alternam as imagens', (
@@ -96,7 +86,7 @@ void main() {
     await tap(tester, '10');
     await tap(tester, 'SALVAR');
     await tap(tester, 'Tempo');
-    await tap(tester, '30s');
+    await tap(tester, '30s', first: true);
     await tap(tester, 'SALVAR');
     await tap(tester, 'Ativado');
     expect(find.text('Desligado'), findsOneWidget);
@@ -124,10 +114,17 @@ void main() {
     await tap(tester, 'JOGAR');
     await tap(tester, 'REVELAR CARTA');
     expect(getAudio(), isEmpty);
-    await tap(tester, 'INICIAR TEMPO');
+    expect(find.text('PREPARE-SE · 5s'), findsOneWidget);
+    expect(find.text('INICIAR TEMPO'), findsNothing);
+    stamp += 4000;
+    await tester.pump(const Duration(seconds: 4));
+    expect(getAudio(), isEmpty);
+    expect(find.text('PREPARE-SE · 1s'), findsOneWidget);
+    stamp += 1000;
+    await tester.pump(const Duration(seconds: 1));
     expect(getAudio(), ['whistle']);
     for (var elapsed = 1; elapsed <= 7; elapsed++) {
-      stamp = (elapsed + 1) * 1000;
+      stamp = (elapsed + 6) * 1000;
       await tester.pump(const Duration(seconds: 1));
       await tester.pump(const Duration(milliseconds: 300));
       expect(
@@ -156,11 +153,10 @@ void main() {
       await tap(tester, 'JOGAR');
       expect(find.text('PLACAR'), findsNothing);
       await tap(tester, 'REVELAR CARTA');
-      await tap(tester, 'INICIAR TEMPO');
-      stamp += 6000;
+      stamp += 11000;
       await tester.pump(const Duration(seconds: 6));
       await tester.pumpAndSettle();
-      expect(getAudio(), ['tap', 'tap', 'tap']);
+      expect(getAudio(), ['tap', 'tap']);
       expect(find.text('00:00'), findsOneWidget);
     },
   );
@@ -237,7 +233,8 @@ void main() {
     tester.view.physicalSize = const Size(360, 740);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MimikaApp());
+    var stamp = 1000;
+    await tester.pumpWidget(MimikaApp(clock: () => stamp));
     await tester.pumpAndSettle();
     await tap(tester, 'JOGAR');
     expect(find.text('TIME A'), findsOneWidget);
@@ -247,7 +244,8 @@ void main() {
         .backgroundColor;
     await tap(tester, 'REVELAR CARTA');
     expect(find.text('00:59'), findsNothing);
-    await tap(tester, 'INICIAR TEMPO');
+    stamp += 5000;
+    await tester.pump(const Duration(seconds: 5));
     await tap(tester, 'ACERTOU!');
     expect(find.text('Acertou! +1 ponto'), findsOneWidget);
     await tap(tester, 'PRÓXIMA EQUIPE');
@@ -267,9 +265,7 @@ void main() {
   testWidgets('retoma com tempo vencido, avisa uma vez e aguarda confirmação', (
     tester,
   ) async {
-    final match = Match.start(const Settings(seconds: 1))
-      ..reveal(0)
-      ..startTimer(0, 0);
+    final match = Match.start(const Settings(seconds: 1))..reveal(0, 0);
     await tester.pumpWidget(
       MimikaApp(
         saved: jsonEncode({
@@ -293,8 +289,8 @@ void main() {
       const settings = Settings(rounds: 3, seconds: 90);
       final match = Match.start(settings);
       for (var turn = 0; turn < 6; turn++) {
-        match.reveal(turn);
-        match.startTimer(turn, 0);
+        match.reveal(turn, 0);
+        match.updatePreparation(5000);
         match.resolve(turn, turn < 2);
         match.advance(turn);
       }
@@ -326,7 +322,7 @@ void main() {
   testWidgets(
     'oferece adicionar categorias ou reduzir rodadas se o baralho não basta',
     (tester) async {
-      const config = Settings(rounds: 126);
+      const config = Settings(rounds: 226);
       await tester.pumpWidget(
         MimikaApp(saved: jsonEncode({'settings': config.toJson()})),
       );

@@ -138,9 +138,12 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
       awake = keepAwake;
       unawaited(platform('keepAwake', awake));
     }
-    if (!foreground || current?.phase != Phase.running) return;
+    if (!foreground || current == null) return;
+    if (current.phase != Phase.revealed && current.phase != Phase.running) {
+      return;
+    }
     tick(playCountdown: false);
-    if (current!.phase == Phase.running) {
+    if (current.phase == Phase.revealed || current.phase == Phase.running) {
       timer = Timer.periodic(const Duration(milliseconds: 150), (_) => tick());
     }
   }
@@ -149,11 +152,16 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
     final current = match;
     if (current == null || !foreground) return;
     final stamp = now;
+    final started = current.updatePreparation(stamp);
     final expired = current.expire(stamp);
     final remaining = current.remaining(stamp);
     final changed = left != remaining;
-    if (expired || changed) setState(() => left = remaining);
-    if (!expired &&
+    if (started || expired || changed) setState(() => left = remaining);
+    if (started && !expired && current.settings.sound) {
+      playSound(SoundCue.whistle);
+    }
+    if (!started &&
+        current.phase == Phase.running &&
         playCountdown &&
         changed &&
         remaining > 0 &&
@@ -161,23 +169,17 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
         current.settings.sound) {
       playSound(SoundCue.countdown);
     }
+    if (started || expired) save();
     if (expired) {
       timer?.cancel();
       timer = null;
-      save();
       if (current.settings.sound) playSound(SoundCue.alarm);
       if (current.settings.vibration) unawaited(HapticFeedback.heavyImpact());
     }
   }
 
   void change(Match current, bool Function() action) {
-    final before = current.phase;
     if (!identical(current, match) || !action()) return;
-    if (before == Phase.revealed &&
-        current.phase == Phase.running &&
-        current.settings.sound) {
-      playSound(SoundCue.whistle);
-    }
     setState(() => left = current.remaining(now));
     save();
     syncTimer();
@@ -265,16 +267,22 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
     final abandon = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Abandonar partida?'),
-        content: const Text('O placar desta partida será apagado.'),
+        title: Text('Abandonar partida?', style: teamLettering(23)),
+        content: Text(
+          'O placar desta partida será apagado.',
+          style: teamLettering(16, weight: FontWeight.w500),
+        ),
         actions: [
           TextButton(
             onPressed: () => playButton(() => Navigator.pop(context, false)),
-            child: const Text('Continuar jogando'),
+            child: Text('Continuar jogando', style: teamLettering(14)),
           ),
-          TextButton(
+          FilledButton(
             onPressed: () => playButton(() => Navigator.pop(context, true)),
-            child: const Text('Abandonar'),
+            child: Text(
+              'Abandonar',
+              style: teamLettering(14, color: Colors.white),
+            ),
           ),
         ],
       ),
@@ -326,7 +334,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
               Expanded(
                 child: Text(
                   current.settings.teams[index].name,
-                  style: lettering(18),
+                  style: teamLettering(18),
                 ),
               ),
               const SizedBox(width: 12),
@@ -572,6 +580,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                 team.name.toUpperCase(),
                 color: teamColor(team),
                 icon: Icons.groups_rounded,
+                textStyle: teamLettering(16),
               ),
             ),
             const SizedBox(width: 12),
@@ -598,7 +607,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                   card.category.label.toUpperCase(),
                   blue,
                   null,
-                  art: categoryArt[card.category.index],
+                  art: card.category.cards.first.id,
                   size: 21,
                   height: 45,
                 ),
@@ -624,20 +633,21 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                 ),
         ),
         SizedBox(height: 13 * scale),
-        if (phase != Phase.resolved) timerRow(current),
+        if (phase != Phase.resolved && phase != Phase.revealed)
+          timerRow(current),
         SizedBox(height: 13 * scale),
         switch (phase) {
           Phase.hidden => GameButton(
             'REVELAR CARTA',
             yellow,
-            () => change(current, () => current.reveal(turn)),
+            () => change(current, () => current.reveal(turn, now)),
             icon: Icons.visibility_outlined,
           ),
-          Phase.revealed => GameButton(
-            'INICIAR TEMPO',
-            green,
-            () => change(current, () => current.startTimer(turn, now)),
-            icon: Icons.play_arrow_rounded,
+          Phase.revealed => GameBadge(
+            'PREPARE-SE · ${left}s',
+            color: yellow,
+            icon: Icons.hourglass_top_rounded,
+            size: 20,
           ),
           Phase.running || Phase.expired => Row(
             children: [
@@ -737,7 +747,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                                 ),
                                 child: Text(
                                   team.name,
-                                  style: lettering(12),
+                                  style: teamLettering(12),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -921,7 +931,7 @@ class _GameHomeState extends State<_GameHome> with WidgetsBindingObserver {
                   .map((i) => current.settings.teams[i].name)
                   .join(' · '),
               textAlign: TextAlign.center,
-              style: lettering(19),
+              style: teamLettering(19),
             ),
           ],
         ),

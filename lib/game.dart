@@ -25,7 +25,12 @@ class Settings {
       Category.jobs,
       Category.actions,
       Category.games,
+      Category.series,
+      Category.tv,
+      Category.legends,
     },
+    this.excludedCards = const {},
+    this.preparation = 5,
     this.rounds = 5,
     this.seconds = 60,
     this.sound = true,
@@ -37,18 +42,23 @@ class Settings {
 
   final List<Team> teams;
   final Set<Category> categories;
-  final int rounds, seconds;
+  final Set<String> excludedCards;
+  final int rounds, seconds, preparation;
   final bool sound, buttonSound, inlineScores, vibration, images;
 
   int get needed => teams.length * rounds;
-  List<GameCard> get pool =>
-      catalog.where((card) => categories.contains(card.category)).toList();
+  List<GameCard> get pool => catalog.where(includes).toList();
+
+  bool includes(GameCard card) =>
+      categories.contains(card.category) && !excludedCards.contains(card.id);
   bool get canStart =>
       teams.length >= 2 && rounds > 0 && seconds > 0 && pool.length >= needed;
 
   Settings copyWith({
     List<Team>? teams,
     Set<Category>? categories,
+    Set<String>? excludedCards,
+    int? preparation,
     int? rounds,
     int? seconds,
     bool? sound,
@@ -59,6 +69,8 @@ class Settings {
   }) => Settings(
     teams: teams ?? this.teams,
     categories: categories ?? this.categories,
+    excludedCards: excludedCards ?? this.excludedCards,
+    preparation: preparation ?? this.preparation,
     rounds: rounds ?? this.rounds,
     seconds: seconds ?? this.seconds,
     sound: sound ?? this.sound,
@@ -68,13 +80,33 @@ class Settings {
     images: images ?? this.images,
   );
 
+  static Set<Category> _restoreCategories(Map<String, dynamic> json) {
+    final selected = (json['categories'] as List)
+        .map((name) => Category.values.byName(name))
+        .toSet();
+    // New defaults for players who previously used the full catalog.
+    if (!json.containsKey('excludedCards') &&
+        selected.contains(Category.cinema)) {
+      selected.add(Category.series);
+      if (selected.containsAll({
+        Category.animals,
+        Category.jobs,
+        Category.actions,
+        Category.games,
+      })) {
+        selected.addAll({Category.tv, Category.legends});
+      }
+    }
+    return selected;
+  }
+
   Settings.fromJson(Map<String, dynamic> json)
     : teams = (json['teams'] as List)
           .map((item) => Team.fromJson(item))
           .toList(),
-      categories = (json['categories'] as List)
-          .map((name) => Category.values.byName(name))
-          .toSet(),
+      categories = _restoreCategories(json),
+      excludedCards = Set<String>.from(json['excludedCards'] as List? ?? []),
+      preparation = (json['preparation'] as int? ?? 5).clamp(0, 30),
       rounds = json['rounds'] as int,
       seconds = json['seconds'] as int,
       sound = json['sound'] as bool,
@@ -86,6 +118,8 @@ class Settings {
   Map<String, dynamic> toJson() => {
     'teams': teams.map((team) => team.toJson()).toList(),
     'categories': categories.map((category) => category.name).toList(),
+    'excludedCards': excludedCards.toList(),
+    'preparation': preparation,
     'rounds': rounds,
     'seconds': seconds,
     'sound': sound,
@@ -106,6 +140,7 @@ class Match {
   final List<int> _scores;
   int _turn = 0;
   Phase _phase = Phase.hidden;
+  int? _startAt;
   int? _deadline;
   bool? _lastCorrect;
 
@@ -141,21 +176,32 @@ class Match {
     return List.unmodifiable(pool.take(settings.needed).map((card) => card.id));
   }
 
-  bool reveal(int turn) {
+  bool reveal(int turn, int now) {
     if (turn != _turn || _phase != Phase.hidden) return false;
     _phase = Phase.revealed;
+    _startAt = now + settings.preparation * 1000;
     return true;
   }
 
-  bool startTimer(int turn, int now) {
-    if (turn != _turn || _phase != Phase.revealed) return false;
-    _deadline = now + settings.seconds * 1000;
-    _phase = Phase.running;
-    return true;
+  bool updatePreparation(int now) {
+    if (_phase != Phase.revealed) return false;
+    // Previously saved revealed cards had no scheduled start.
+    final start = _startAt ??= now + settings.preparation * 1000;
+    if (now >= start) {
+      _deadline = start + settings.seconds * 1000;
+      _phase = Phase.running;
+      return true;
+    }
+    return false;
   }
 
   int remaining(int now) {
     if (_phase == Phase.expired) return 0;
+    if (_phase == Phase.revealed) {
+      final start = _startAt;
+      if (start == null) return settings.preparation;
+      return ((start - now + 999) ~/ 1000).clamp(0, settings.preparation);
+    }
     if (_deadline == null) return settings.seconds;
     return ((_deadline! - now + 999) ~/ 1000).clamp(0, settings.seconds);
   }
@@ -178,6 +224,7 @@ class Match {
     if (turn != _turn || _phase != Phase.resolved) return false;
     _phase = lastTurn ? Phase.finished : Phase.hidden;
     if (_phase == Phase.hidden) _turn++;
+    _startAt = null;
     _deadline = null;
     _lastCorrect = null;
     return true;
@@ -189,6 +236,7 @@ class Match {
       _scores = List<int>.from(json['scores']),
       _turn = json['turn'] as int,
       _phase = Phase.values.byName(json['phase']),
+      _startAt = json['startAt'] as int?,
       _deadline = json['deadline'] as int?,
       _lastCorrect = json['correct'] as bool? {
     if (!settings.canStart ||
@@ -209,6 +257,7 @@ class Match {
     'scores': _scores,
     'turn': _turn,
     'phase': _phase.name,
+    'startAt': _startAt,
     'deadline': _deadline,
     'correct': _lastCorrect,
   };

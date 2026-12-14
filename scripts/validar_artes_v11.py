@@ -12,7 +12,17 @@ ids = [f'{category}_{i:02d}' for category in ('cinema', 'animals', 'jobs', 'acti
 preview = '--preview' in sys.argv
 if not preview:
     ids += [item['id'] for item in manifest]
-assert len(ids) == len(set(ids)) == (100 if preview else 250)
+    ranges = {
+        'animals': range(26, 51),
+        'actions': range(26, 51),
+        'cinema': range(126, 151),
+        'games': range(51, 101),
+        'series': range(1, 26),
+        'tv': range(1, 26),
+        'legends': range(1, 26),
+    }
+    ids += [f'{category}_{i:02d}' for category, numbers in ranges.items() for i in numbers]
+assert len(ids) == len(set(ids)) == (100 if preview else 450)
 seen = {}
 errors = []
 for id in ids:
@@ -25,9 +35,8 @@ for id in ids:
             lo, hi = rgba.getchannel('A').getextrema()
             if lo != 0 or hi == 0:
                 raise ValueError('sem transparência real ou imagem vazia')
-            if id in {item['id'] for item in manifest}:
-                if any(rgba.getchannel('A').getpixel(p) != 0 for p in ((0,0),(255,0),(0,255),(255,255))):
-                    raise ValueError('cantos devem ser transparentes')
+            if any(rgba.getchannel('A').getpixel(p) != 0 for p in ((0,0),(255,0),(0,255),(255,255))):
+                raise ValueError('cantos devem ser transparentes')
             digest = hashlib.sha256(rgba.tobytes()).hexdigest()
             if digest in seen:
                 raise ValueError(f'arte duplicada de {seen[digest]}')

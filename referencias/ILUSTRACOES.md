@@ -1,5 +1,12 @@
 # Ilustrações do baralho
 
+## Expansão da versão 1.5
+
+As 200 cartas acrescentadas usam novas ilustrações rasterizadas. Os filmes, as séries, os programas e os jogos usam pistas visuais. Os arquivos permanecem disponíveis offline em `assets/art` e são validados pelo tamanho, transparência e conteúdo distinto.
+
+Os IDs `cinema_108` a `cinema_119` passam a aparecer em Séries. A numeração e os arquivos desse grupo foram preservados para partidas salvas.
+
+
 As quatro pranchas foram geradas separadamente com o gerador de imagens integrado e recortadas em 100 PNGs transparentes de 256 × 256 px. Os arquivos `assets/art/<categoria>_<número>.png` seguem a ordem abaixo. Os logotipos, mascotes e grafismos do menu são recortes dos arquivos aprovados neste diretório.
 
 Prompt usado em cada prancha, com a lista correspondente inserida no fim:

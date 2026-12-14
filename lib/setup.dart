@@ -11,14 +11,7 @@ enum SetupPage { teams, categories, settings }
 
 enum SetupSection { time, rounds }
 
-const categoryArt = [
-  'cinema_01',
-  'animals_01',
-  'jobs_01',
-  'actions_01',
-  'menu_cards',
-];
-const categoryColors = [pink, green, yellow, blue, pink];
+const categoryColors = [pink, green, yellow, blue, lavender, pink, blue, green];
 
 class SetupScreen extends StatefulWidget {
   const SetupScreen(this.page, this.settings, {this.section, super.key});
@@ -117,32 +110,47 @@ class _SetupScreenState extends State<SetupScreen> {
                 constraints: const BoxConstraints(maxWidth: 520),
                 child: Form(
                   key: form,
-                  child: ListView(
-                    padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+                  child: Column(
                     children: [
-                      Row(
-                        children: [
-                          RoundControl(
-                            Icons.chevron_left_rounded,
-                            'Voltar',
-                            () => Navigator.pop(context),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(child: Text(title, style: lettering(30))),
-                        ],
+                      Expanded(
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 10, 16, 22),
+                          children: [
+                            Row(
+                              children: [
+                                RoundControl(
+                                  Icons.chevron_left_rounded,
+                                  'Voltar',
+                                  () => Navigator.pop(context),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Text(
+                                    title,
+                                    style: widget.page == SetupPage.teams
+                                        ? teamLettering(28)
+                                        : lettering(30),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 18),
+                            ...switch (widget.page) {
+                              SetupPage.teams => teamFields(),
+                              SetupPage.categories => categoryFields(),
+                              SetupPage.settings => settingFields(),
+                            },
+                          ],
+                        ),
                       ),
-                      const SizedBox(height: 18),
-                      ...switch (widget.page) {
-                        SetupPage.teams => teamFields(),
-                        SetupPage.categories => categoryFields(),
-                        SetupPage.settings => settingFields(),
-                      },
-                      const SizedBox(height: 19),
-                      GameButton(
-                        'SALVAR',
-                        green,
-                        save,
-                        icon: Icons.check_rounded,
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 8, 16, 14),
+                        child: GameButton(
+                          'SALVAR',
+                          green,
+                          save,
+                          icon: Icons.check_rounded,
+                        ),
                       ),
                     ],
                   ),
@@ -190,6 +198,7 @@ class _SetupScreenState extends State<SetupScreen> {
               Expanded(
                 child: TextFormField(
                   controller: controller,
+                  style: teamLettering(17),
                   textCapitalization: TextCapitalization.words,
                   maxLength: 32,
                   decoration: InputDecoration(
@@ -243,7 +252,7 @@ class _SetupScreenState extends State<SetupScreen> {
     final color = await showDialog<int>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Cor da equipe'),
+        title: Text('Cor da equipe', style: teamLettering(22)),
         content: Wrap(
           spacing: 9,
           runSpacing: 9,
@@ -281,59 +290,95 @@ class _SetupScreenState extends State<SetupScreen> {
     if (mounted && color != null) setState(() => colors[team] = color);
   }
 
+  void selectCategory(Category category, bool enabled) {
+    final selected = {...draft.categories};
+    final excluded = {...draft.excludedCards};
+    if (enabled) {
+      selected.add(category);
+      excluded.removeAll(category.cards.map((card) => card.id));
+    } else {
+      selected.remove(category);
+    }
+    setOption(draft.copyWith(categories: selected, excludedCards: excluded));
+  }
+
+  void selectCard(GameCard card, bool enabled) {
+    final selected = {...draft.categories};
+    final excluded = {...draft.excludedCards};
+    if (!enabled) {
+      excluded.add(card.id);
+    } else {
+      if (selected.add(card.category)) {
+        excluded.addAll(card.category.cards.map((item) => item.id));
+      }
+      excluded.remove(card.id);
+    }
+    setOption(draft.copyWith(categories: selected, excludedCards: excluded));
+  }
+
   List<Widget> categoryFields() => [
     GameButton(
       'SELECIONAR TODAS',
       yellow,
       () => setState(
-        () => draft = draft.copyWith(categories: Category.values.toSet()),
+        () => draft = draft.copyWith(
+          categories: Category.values.toSet(),
+          excludedCards: {},
+        ),
       ),
       icon: Icons.done_all_rounded,
       size: 18,
       height: 48,
     ),
+    const SizedBox(height: 12),
+    GameBadge('${draft.pool.length} cartas disponíveis', color: lavender),
     const SizedBox(height: 14),
     for (final (index, category) in Category.values.indexed)
       Padding(
         padding: const EdgeInsets.only(bottom: 10),
-        child: PaperPanel(
-          color: Color.lerp(categoryColors[index], paper, .64)!,
-          padding: const EdgeInsets.all(4),
-          child: CheckboxListTile(
-            secondary: Image.asset(
-              'assets/art/${categoryArt[index]}.png',
-              height: 63,
-              width: 63,
-              excludeFromSemantics: true,
-            ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 5,
-            ),
-            title: Text(category.label, style: lettering(20)),
-            subtitle: Text('${category.cards.length} cartas'),
-            value: draft.categories.contains(category),
-            onChanged: (checked) {
-              playTap();
-              final selected = {...draft.categories};
-              if (checked == true) {
-                selected.add(category);
-              } else if (selected.length > 1) {
-                selected.remove(category);
-              } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Mantenha pelo menos uma categoria ativa.'),
-                  ),
-                );
-              }
-              setState(() => draft = draft.copyWith(categories: selected));
-            },
-          ),
-        ),
+        child: categoryPanel(category, categoryColors[index]),
       ),
-    GameBadge('${draft.pool.length} cartas disponíveis', color: lavender),
   ];
+
+  Widget categoryPanel(Category category, Color color) {
+    final cards = category.cards.toList();
+    final enabled = cards.where(draft.includes).length;
+    return PaperPanel(
+      color: Color.lerp(color, paper, .64)!,
+      padding: const EdgeInsets.all(4),
+      child: ExpansionTile(
+        key: PageStorageKey(category),
+        leading: Image.asset(cards.first.image, width: 48, height: 48),
+        title: Text(category.label, style: teamLettering(18)),
+        subtitle: Text('$enabled de ${cards.length} selecionadas'),
+        children: [
+          CheckboxListTile(
+            title: const Text('Usar todas desta categoria'),
+            tristate: true,
+            value: enabled == 0
+                ? false
+                : enabled == cards.length
+                ? true
+                : null,
+            onChanged: (_) => selectCategory(category, enabled != cards.length),
+          ),
+          for (final card in cards)
+            CheckboxListTile(
+              key: ValueKey(card.id),
+              secondary: Image.asset(
+                card.image,
+                width: 44,
+                height: 44,
+                excludeFromSemantics: true,
+              ),
+              title: Text(card.word),
+              value: draft.includes(card),
+              onChanged: (enabled) => selectCard(card, enabled == true),
+            ),
+        ],
+      ),
+    );
+  }
 
   List<Widget> settingFields() => [
     PaperPanel(
@@ -358,6 +403,30 @@ class _SetupScreenState extends State<SetupScreen> {
         rounds,
         customRounds,
         (value) => setState(() => customRounds = value),
+      ),
+    ),
+    const SizedBox(height: 12),
+    PaperPanel(
+      color: yellow,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Preparação após revelar a carta', style: lettering(19)),
+          const SizedBox(height: 4),
+          const Text('A rodada começa automaticamente.'),
+          Wrap(
+            spacing: 6,
+            children: [
+              for (final value in [0, 3, 5, 7, 10, 15, 20, 30])
+                ChoiceChip(
+                  label: Text(value == 0 ? 'Imediato' : '${value}s'),
+                  selected: draft.preparation == value,
+                  onSelected: (_) =>
+                      setOption(draft.copyWith(preparation: value)),
+                ),
+            ],
+          ),
+        ],
       ),
     ),
     const SizedBox(height: 12),
