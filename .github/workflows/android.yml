@@ -1,14 +1,14 @@
-name: MIMIKA 1.4 Android
+name: MIMIKA 1.4.1 Android
 on:
   push:
-    branches: ['release/mimika-1.4']
+    branches: ['release/mimika-1.4.1']
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: mimika-1.4-release
+  group: mimika-1.4.1-release
   cancel-in-progress: false
 
 jobs:
@@ -43,13 +43,13 @@ jobs:
           MIMIKA_KEY_ALIAS: ${{ secrets.MIMIKA_KEY_ALIAS }}
           MIMIKA_KEY_PASSWORD: ${{ secrets.MIMIKA_KEY_PASSWORD }}
         run: bash scripts/assinar_android_14.sh
-      - name: Download the APK from version 1.3 for the coexistence test
+      - name: Download the APK from version 1.4.0 for the coexistence test
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           mkdir original
-          gh release download v1.3.0-assinado.6 --repo "$GITHUB_REPOSITORY" \
-            --pattern MIMIKA-v1.3.0-ASSINADO.apk --pattern SHA256SUMS.txt --dir original
+          gh release download v1.4.0 --repo "$GITHUB_REPOSITORY" \
+            --pattern MIMIKA-v1.4.0-ASSINADO.apk --pattern SHA256SUMS.txt --dir original
           (cd original && sha256sum -c SHA256SUMS.txt)
       - name: Enable KVM
         run: |
@@ -66,20 +66,20 @@ jobs:
           script: bash scripts/smoke_android_14.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: MIMIKA-v1.4.0-ASSINADO
+          name: MIMIKA-v1.4.1-ASSINADO
           path: dist/
           if-no-files-found: error
 
   publish:
     needs: android
-    if: github.ref == 'refs/heads/release/mimika-1.4'
+    if: github.ref == 'refs/heads/release/mimika-1.4.1'
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: MIMIKA-v1.4.0-ASSINADO
+          name: MIMIKA-v1.4.1-ASSINADO
           path: dist
       - name: Verify the release download and publish
         env:
@@ -87,16 +87,16 @@ jobs:
         run: |
           set -euo pipefail
           (cd dist && sha256sum -c SHA256SUMS.txt)
-          tag=v1.4.0
-          apk=MIMIKA-v1.4.0-ASSINADO.apk
-          notes="250 cartas ilustradas e cinco categorias disponíveis offline. APK universal com assinatura de lançamento V2/V3. Instalação e abertura sem rede verificadas em Android 15 ao lado da versão 1.3. O pacote separado mantém a instalação e os dados da 1.3 no aparelho."
+          tag=v1.4.1
+          apk=MIMIKA-v1.4.1-ASSINADO.apk
+          notes="Ícone azul adaptável com o logo inteiro e nome Mimika 1.4.1 na lista de apps do Android. As 250 cartas estão disponíveis offline. APK universal com assinatura de lançamento V2/V3. Instalação e abertura sem rede verificadas em Android 15 ao lado da 1.4.0."
           if [[ "$(cat dist/SIGNING-MODE.txt)" == one-time-release-key ]]; then
             notes="$notes A chave de lançamento é de uso único. Uma compilação assinada com outra chave precisará de outro pacote ou de uma instalação nova."
           fi
           gh release create "$tag" dist/* --draft --repo "$GITHUB_REPOSITORY" \
-            --target "$GITHUB_SHA" --title "MIMIKA 1.4.0 — Edição ilustrada" --notes "$notes"
+            --target "$GITHUB_SHA" --title "MIMIKA 1.4.1 — Edição ilustrada" --notes "$notes"
           asset_id="$(gh api "repos/$GITHUB_REPOSITORY/releases" --paginate \
-            --jq '.[] | select(.tag_name == "v1.4.0" and .draft) | .assets[] | select(.name == "MIMIKA-v1.4.0-ASSINADO.apk") | .id')"
+            --jq '.[] | select(.tag_name == "v1.4.1" and .draft) | .assets[] | select(.name == "MIMIKA-v1.4.1-ASSINADO.apk") | .id')"
           test -n "$asset_id"
           mkdir downloaded
           gh api -H 'Accept: application/octet-stream' \
